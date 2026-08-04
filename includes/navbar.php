@@ -1,0 +1,238 @@
+<?php
+/**
+ * Global Navigation Bar Template
+ * College Canteen Ordering & Management System
+ */
+
+// Safety check
+if (count(get_included_files()) === 1) {
+    http_response_code(403);
+    exit('Direct access not permitted.');
+}
+
+require_once __DIR__ . '/auth_helper.php';
+
+// Fetch user wallet balance if logged in
+$balance = 0.00;
+if (isLoggedIn()) {
+    try {
+        $stmt = $pdo->prepare("SELECT wallet_balance FROM users WHERE id = ?");
+        $stmt->execute([$_SESSION['user_id']]);
+        $uData = $stmt->fetch();
+        $balance = $uData ? $uData['wallet_balance'] : 0.00;
+    } catch (PDOException $e) {
+        $balance = 0.00;
+    }
+}
+?>
+<nav class="navbar navbar-expand navbar-glass sticky-top py-2 mb-4">
+    <div class="container-fluid px-4 d-flex align-items-center justify-content-between">
+        
+        <!-- Left Side: Menu Trigger + Logo -->
+        <div class="d-flex align-items-center gap-3">
+            <button class="menu-trigger-btn" onclick="toggleSidebar(true)" aria-label="Open Menu">
+                <svg class="animated-list-svg" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+                    <path d="M9 6l11 0" class="list-line-1" style="transform-origin: 9px 6px;" />
+                    <path d="M9 12l11 0" class="list-line-2" style="transform-origin: 9px 12px;" />
+                    <path d="M9 18l11 0" class="list-line-3" style="transform-origin: 9px 18px;" />
+                    <g class="list-bullets" style="transform-origin: 5px 12px;">
+                        <circle cx="5" cy="6" r="1.2" fill="currentColor" stroke="none" />
+                        <circle cx="5" cy="12" r="1.2" fill="currentColor" stroke="none" />
+                        <circle cx="5" cy="18" r="1.2" fill="currentColor" stroke="none" />
+                    </g>
+                </svg>
+            </button>
+            <a class="navbar-brand d-flex align-items-center gap-2 fw-bold text-primary m-0" href="<?php echo BASE_URL; ?>index.php">
+                <i class="bi bi-cup-hot" style="font-size: 1.4rem;"></i>
+                <span>College Canteen</span>
+            </a>
+        </div>
+
+        <!-- Right Side: Wallet, Cart, Dropdown -->
+        <div class="d-flex align-items-center gap-3">
+            <!-- Theme Toggle -->
+            <button id="theme-toggle" class="theme-toggle-btn" aria-label="Toggle Theme">
+                <i class="bi bi-moon-stars"></i>
+            </button>
+
+            <?php if (isLoggedIn()): ?>
+                <!-- Cart (for non-admin users) -->
+                <?php if ($_SESSION['user_role'] !== 'admin'): ?>
+                    <?php
+                    $cartCount = 0;
+                    if (isset($_SESSION['cart'])) {
+                        foreach ($_SESSION['cart'] as $qty) {
+                            $cartCount += $qty;
+                        }
+                    }
+                    ?>
+                    <a href="<?php echo BASE_URL; ?><?php echo $_SESSION['user_role']; ?>/cart.php" class="position-relative p-2 text-secondary hover-primary">
+                        <i class="bi bi-cart3" style="font-size: 1.3rem;"></i>
+                        <span id="cart-badge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger <?php echo $cartCount > 0 ? '' : 'd-none'; ?>">
+                            <?php echo $cartCount; ?>
+                        </span>
+                    </a>
+
+                    <!-- Wallet Balance -->
+                    <div class="d-flex align-items-center gap-1 text-success fw-bold px-3 py-1 bg-success-subtle rounded border border-success-subtle d-none d-sm-flex">
+                        <i class="bi bi-wallet2"></i>
+                        <span>Wallet: ₹<?php echo number_format($balance, 2); ?></span>
+                    </div>
+                <?php endif; ?>
+
+                <!-- User profile dropdown (minimal) -->
+                <div class="dropdown">
+                    <button class="btn btn-outline-secondary dropdown-toggle d-flex align-items-center gap-2" type="button" id="userMenuDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="bi bi-person-circle"></i>
+                        <span class="d-none d-md-inline"><?php echo sanitize($_SESSION['username']); ?></span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow" aria-labelledby="userMenuDropdown">
+                        <?php if ($_SESSION['user_role'] !== 'admin'): ?>
+                            <li class="dropdown-item d-flex align-items-center gap-2 d-sm-none text-success fw-semibold">
+                                <i class="bi bi-wallet2"></i> Wallet: ₹<?php echo number_format($balance, 2); ?>
+                            </li>
+                        <?php endif; ?>
+                        <li><a class="dropdown-item" href="<?php echo BASE_URL; ?>auth/logout.php"><i class="bi bi-box-arrow-right me-2"></i>Sign Out</a></li>
+                    </ul>
+                </div>
+            <?php else: ?>
+                <a href="<?php echo BASE_URL; ?>login.php" class="btn btn-primary">Login</a>
+            <?php endif; ?>
+        </div>
+
+    </div>
+</nav>
+
+<!-- Left Sidebar Drawer -->
+<div class="canteen-sidebar" id="canteenSidebar">
+    <div class="d-flex align-items-center justify-content-between">
+        <a class="d-flex align-items-center gap-2 fw-bold text-primary text-decoration-none" href="<?php echo BASE_URL; ?>index.php" style="font-size: 1.25rem;">
+            <i class="bi bi-cup-hot" style="font-size: 1.5rem;"></i>
+            <span>College Canteen</span>
+        </a>
+        <button class="sidebar-close-btn" onclick="toggleSidebar(false)" aria-label="Close sidebar">
+            <i class="bi bi-x-lg"></i>
+        </button>
+    </div>
+
+    <!-- Navigation List -->
+    <ul class="sidebar-nav-list">
+        <?php if (isLoggedIn()): ?>
+            <?php if ($_SESSION['user_role'] === 'admin'): ?>
+                <li>
+                    <a class="sidebar-nav-link" href="<?php echo BASE_URL; ?>admin/dashboard.php">
+                        <i class="bi bi-speedometer2"></i> Dashboard
+                    </a>
+                </li>
+                <li>
+                    <a class="sidebar-nav-link" href="<?php echo BASE_URL; ?>admin/menu.php">
+                        <i class="bi bi-egg-fried"></i> Menus
+                    </a>
+                </li>
+                <li>
+                    <a class="sidebar-nav-link" href="<?php echo BASE_URL; ?>admin/inventory.php">
+                        <i class="bi bi-box-seam"></i> Inventory
+                    </a>
+                </li>
+                <li>
+                    <a class="sidebar-nav-link" href="<?php echo BASE_URL; ?>admin/users.php">
+                        <i class="bi bi-people"></i> Users
+                    </a>
+                </li>
+                <li>
+                    <a class="sidebar-nav-link" href="<?php echo BASE_URL; ?>admin/queue_settings.php">
+                        <i class="bi bi-sliders"></i> Settings
+                    </a>
+                </li>
+                <li>
+                    <a class="sidebar-nav-link" href="<?php echo BASE_URL; ?>admin/reports.php">
+                        <i class="bi bi-graph-up-arrow"></i> Reports
+                    </a>
+                </li>
+            <?php else: ?>
+                <?php $role = $_SESSION['user_role']; ?>
+                <li>
+                    <a class="sidebar-nav-link" href="<?php echo BASE_URL; ?><?php echo $role; ?>/dashboard.php">
+                        <i class="bi bi-grid-fill"></i> Dashboard
+                    </a>
+                </li>
+                <li>
+                    <a class="sidebar-nav-link" href="<?php echo BASE_URL; ?><?php echo $role; ?>/browse.php">
+                        <i class="bi bi-search"></i> Browse Menu
+                    </a>
+                </li>
+                <li>
+                    <a class="sidebar-nav-link" href="<?php echo BASE_URL; ?><?php echo $role; ?>/favorites.php">
+                        <i class="bi bi-star-fill text-warning"></i> Favorites
+                    </a>
+                </li>
+                <li>
+                    <a class="sidebar-nav-link" href="<?php echo BASE_URL; ?><?php echo $role; ?>/history.php">
+                        <i class="bi bi-clock-history"></i> My Orders
+                    </a>
+                </li>
+                <li>
+                    <a class="sidebar-nav-link" href="<?php echo BASE_URL; ?><?php echo $role; ?>/track.php">
+                        <i class="bi bi-geo-alt"></i> Live Track
+                    </a>
+                </li>
+            <?php endif; ?>
+        <?php else: ?>
+            <li>
+                <a class="sidebar-nav-link" href="<?php echo BASE_URL; ?>login.php">
+                    <i class="bi bi-box-arrow-in-right"></i> Login
+                </a>
+            </li>
+        <?php endif; ?>
+    </ul>
+
+    <!-- Sidebar Profile Details (Bottom) -->
+    <?php if (isLoggedIn()): ?>
+        <div class="border-top border-secondary border-opacity-15 pt-3 mt-auto d-flex flex-column gap-2">
+            <div class="d-flex align-items-center gap-2 px-2">
+                <i class="bi bi-person-circle fs-3 text-secondary"></i>
+                <div class="overflow-hidden">
+                    <h6 class="mb-0 text-white text-truncate fw-semibold" style="font-size: 14px;"><?php echo sanitize($_SESSION['username']); ?></h6>
+                    <small class="text-secondary text-capitalize" style="font-size: 11px;"><?php echo $_SESSION['user_role']; ?></small>
+                </div>
+            </div>
+            <a class="sidebar-nav-link text-danger mt-2" href="<?php echo BASE_URL; ?>auth/logout.php" style="background: rgba(239, 68, 68, 0.05) !important; border-color: rgba(239, 68, 68, 0.1) !important;">
+                <i class="bi bi-box-arrow-right text-danger"></i> Sign Out
+            </a>
+        </div>
+    <?php endif; ?>
+</div>
+
+<!-- Sidebar Backdrop Overlay -->
+<div class="sidebar-backdrop" id="sidebarBackdrop" onclick="toggleSidebar(false)"></div>
+
+<script>
+function toggleSidebar(show) {
+    const sidebar = document.getElementById('canteenSidebar');
+    const backdrop = document.getElementById('sidebarBackdrop');
+    if (sidebar && backdrop) {
+        if (show) {
+            sidebar.classList.add('show');
+            backdrop.classList.add('show');
+        } else {
+            sidebar.classList.remove('show');
+            backdrop.classList.remove('show');
+        }
+    }
+}
+
+// Auto active page links based on current path
+document.addEventListener('DOMContentLoaded', () => {
+    const currentPath = window.location.pathname;
+    const links = document.querySelectorAll('.sidebar-nav-link');
+    links.forEach(link => {
+        const href = link.getAttribute('href');
+        if (href && currentPath.endsWith(href)) {
+            link.classList.add('active');
+        }
+    });
+});
+</script>
+
+<main class="d-flex flex-column flex-grow-1">
