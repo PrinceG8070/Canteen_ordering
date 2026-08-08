@@ -160,13 +160,13 @@ if (isset($_GET['success'])) {
 
 <?php require_once __DIR__ . '/../includes/navbar.php'; ?>
 
-<div class="container px-4">
+<div class="container yg-container my-5">
     <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
         <div>
-            <h2 class="text-primary mb-0">User Management</h2>
-            <p class="text-secondary small mb-0">Manage registered students, teachers, and administrators</p>
+            <h2 class="text-primary mb-0" style="font-family: var(--font-heading);">User Management</h2>
+            <p class="text-secondary small mb-0" style="font-family: var(--font-body);">Manage registered students, teachers, and administrators</p>
         </div>
-        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#userModal" onclick="openAddModal()"><i class="bi bi-person-plus me-1"></i>Add New User</button>
+        <button class="yg-btn yg-btn-primary" data-bs-toggle="modal" data-bs-target="#userModal" onclick="openAddModal()"><i class="bi bi-person-plus me-1"></i>Add New User</button>
     </div>
 
     <?php if ($error): ?>
@@ -184,27 +184,27 @@ if (isset($_GET['success'])) {
     <?php endif; ?>
 
     <!-- User Search Bar -->
-    <div class="card-glass p-3 mb-4">
-        <form action="users.php" method="GET" class="row g-2 align-items-center">
+    <div class="card-glass p-3 mb-4" style="border-radius: var(--border-radius-lg);">
+        <form action="users.php" method="GET" class="row g-2 align-items-center" style="font-family: var(--font-body);">
             <div class="col-md-9 col-sm-8">
                 <div class="input-group">
-                    <span class="input-group-text bg-transparent border-end-0 text-secondary"><i class="bi bi-search"></i></span>
-                    <input type="text" class="form-control form-glass-input border-start-0" name="search" value="<?php echo sanitize($search); ?>" placeholder="Search by name, college ID, email, or role...">
+                    <span class="input-group-text bg-transparent border-end-0 text-secondary" style="border-color: var(--border-glass); border-radius: 8px 0 0 8px;"><i class="bi bi-search"></i></span>
+                    <input type="text" class="yg-input form-glass-input border-start-0" name="search" value="<?php echo sanitize($search); ?>" placeholder="Search by name, college ID, email, or role..." style="border-radius: 0 8px 8px 0;">
                 </div>
             </div>
             <div class="col-md-3 col-sm-4 d-flex gap-2">
-                <button type="submit" class="btn btn-primary w-100">Search</button>
-                <a href="users.php" class="btn btn-secondary"><i class="bi bi-x-lg"></i></a>
+                <button type="submit" class="yg-btn yg-btn-primary w-100 py-2">Search</button>
+                <a href="users.php" class="yg-btn yg-btn-secondary px-3 py-2"><i class="bi bi-x-lg"></i></a>
             </div>
         </form>
     </div>
 
     <!-- Users table -->
-    <div class="card-glass p-4 mb-5">
+    <div class="card-glass p-4 mb-5" style="border-radius: var(--border-radius-lg);">
         <div class="table-responsive">
-            <table class="table align-middle">
+            <table class="table align-middle" style="font-family: var(--font-body);">
                 <thead>
-                    <tr>
+                    <tr style="font-family: var(--font-heading); font-weight: 700; color: var(--text-primary);">
                         <th>College ID / Name</th>
                         <th>Email Address</th>
                         <th>Department</th>
@@ -217,7 +217,7 @@ if (isset($_GET['success'])) {
                 </thead>
                 <tbody>
                     <?php foreach ($users as $user): ?>
-                        <tr>
+                        <tr style="border-color: var(--border-glass) !important;">
                             <td>
                                 <strong class="text-primary"><?php echo sanitize($user['college_id']); ?></strong><br>
                                 <span class="small text-secondary"><?php echo sanitize($user['full_name']); ?></span>
@@ -229,35 +229,41 @@ if (isset($_GET['success'])) {
                                 <span class="badge <?php 
                                     echo $user['role'] === 'admin' ? 'bg-primary' : 
                                         ($user['role'] === 'teacher' ? 'bg-danger' : 'bg-secondary'); 
-                                    ?>">
+                                    ?>" style="border-radius: 6px;">
                                     <?php echo ucfirst($user['role']); ?>
                                 </span>
                             </td>
-                            <td>₹<?php echo number_format($user['wallet_balance'], 2); ?></td>
+                            <td class="fw-bold">₹<?php echo number_format($user['wallet_balance'], 2); ?></td>
                             <td>
-                                <span class="badge <?php echo $user['status'] === 'active' ? 'bg-success' : 'bg-danger'; ?>">
-                                    <?php echo ucfirst($user['status']); ?>
-                                </span>
+                                <?php if ($user['status'] === 'active'): ?>
+                                    <span class="yg-badge yg-badge-veg px-3 py-1 fw-bold" style="border-radius: 20px;">Active</span>
+                                <?php else: ?>
+                                    <span class="yg-badge yg-badge-nonveg px-3 py-1 fw-bold" style="border-radius: 20px;">Inactive</span>
+                                <?php endif; ?>
                             </td>
                             <td class="text-end">
-                                <button class="btn btn-sm btn-outline-primary me-1" 
-                                        data-bs-toggle="modal" 
-                                        data-bs-target="#userModal" 
-                                        onclick='openEditModal(<?php echo json_encode($user); ?>)'>
-                                    Edit
-                                </button>
-                                <button class="btn btn-sm btn-outline-warning text-dark me-1" 
-                                        data-bs-toggle="modal" 
-                                        data-bs-target="#passwordResetModal" 
-                                        onclick="openResetModal(<?php echo $user['id']; ?>, '<?php echo sanitize($user['college_id']); ?>')">
-                                    Reset Pass
-                                </button>
-                                <a href="users.php?toggle_status=1&user_id=<?php echo $user['id']; ?>" class="btn btn-sm <?php echo $user['status'] === 'active' ? 'btn-outline-secondary' : 'btn-outline-success'; ?> me-1">
-                                    <?php echo $user['status'] === 'active' ? 'Deactivate' : 'Activate'; ?>
-                                </a>
-                                <a href="users.php?delete_user=<?php echo $user['id']; ?>" class="btn btn-sm btn-outline-danger" onclick="return confirm('Are you sure you want to delete this user?');">
-                                    Delete
-                                </a>
+                                <div class="d-flex justify-content-end gap-1 align-items-center flex-wrap">
+                                    <button class="yg-btn yg-btn-outline btn-sm py-1 px-2" 
+                                            data-bs-toggle="modal" 
+                                            data-bs-target="#userModal" 
+                                            style="font-size: 11px; border-radius: 6px;"
+                                            onclick='openEditModal(<?php echo json_encode($user); ?>)'>
+                                        Edit
+                                    </button>
+                                    <button class="yg-btn yg-btn-outline btn-sm py-1 px-2 border-warning" 
+                                            data-bs-toggle="modal" 
+                                            data-bs-target="#passwordResetModal" 
+                                            style="font-size: 11px; border-radius: 6px; color: var(--color-warm-orange) !important;"
+                                            onclick="openResetModal(<?php echo $user['id']; ?>, '<?php echo sanitize($user['college_id']); ?>')">
+                                        Reset Pass
+                                    </button>
+                                    <a href="users.php?toggle_status=1&user_id=<?php echo $user['id']; ?>" class="yg-btn yg-btn-outline btn-sm py-1 px-2" style="font-size: 11px; border-radius: 6px;">
+                                        <?php echo $user['status'] === 'active' ? 'Deactivate' : 'Activate'; ?>
+                                    </a>
+                                    <a href="users.php?delete_user=<?php echo $user['id']; ?>" class="yg-btn yg-btn-outline btn-sm py-1 px-2 border-danger" style="font-size: 11px; border-radius: 6px; color: #EF4444 !important;" onclick="return confirm('Are you sure you want to delete this user?');">
+                                        Delete
+                                    </a>
+                                </div>
                             </td>
                         </tr>
                     <?php endforeach; ?>
@@ -269,42 +275,42 @@ if (isset($_GET['success'])) {
 
 <!-- Modal: Add / Edit User -->
 <div class="modal fade" id="userModal" tabindex="-1" aria-labelledby="userModalLabel" aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content yg-modal-content border-0 card-glass" style="border-radius: var(--border-radius-lg);">
             <form action="users.php" method="POST">
                 <input type="hidden" name="csrf_token" value="<?php echo getCSRFToken(); ?>">
                 <input type="hidden" id="modal-action" name="action" value="add">
                 <input type="hidden" id="modal-id" name="id" value="">
 
-                <div class="modal-header">
-                    <h5 class="modal-title fw-bold" id="userModalLabel">Add New User</h5>
+                <div class="modal-header border-0 pb-0">
+                    <h5 class="modal-title fw-bold text-primary" id="userModalLabel">Add New User</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <div class="modal-body px-4">
+                <div class="modal-body py-4">
                     <div class="mb-3" id="field-fullname">
-                        <label for="modal-fullname" class="form-label">Full Name</label>
-                        <input type="text" class="form-control form-glass-input" id="modal-fullname" name="full_name" required placeholder="Enter full name">
+                        <label for="modal-fullname" class="form-label text-secondary small fw-bold">Full Name</label>
+                        <input type="text" class="yg-input form-glass-input" id="modal-fullname" name="full_name" required placeholder="Enter full name" style="border-radius: 8px;">
                     </div>
                     <div class="mb-3" id="field-collegeid">
-                        <label for="modal-collegeid" class="form-label">College ID (Roll No / Faculty ID / Admin ID)</label>
-                        <input type="text" class="form-control form-glass-input" id="modal-collegeid" name="college_id" required placeholder="e.g. AIML24015, FAC102">
+                        <label for="modal-collegeid" class="form-label text-secondary small fw-bold">College ID (Roll No / Faculty ID / Admin ID)</label>
+                        <input type="text" class="yg-input form-glass-input" id="modal-collegeid" name="college_id" required placeholder="e.g. AIML24015, FAC102" style="border-radius: 8px;">
                     </div>
                     <div class="mb-3" id="field-email">
-                        <label for="modal-email" class="form-label">College Email Address</label>
-                        <input type="email" class="form-control form-glass-input" id="modal-email" name="email" required placeholder="e.g. student123@college.edu">
+                        <label for="modal-email" class="form-label text-secondary small fw-bold">College Email Address</label>
+                        <input type="email" class="yg-input form-glass-input" id="modal-email" name="email" required placeholder="e.g. student123@college.edu" style="border-radius: 8px;">
                     </div>
                     <div class="mb-3" id="field-password">
-                        <label for="modal-password" class="form-label">Temporary Password</label>
-                        <input type="password" class="form-control form-glass-input" id="modal-password" name="password" placeholder="At least 6 characters">
+                        <label for="modal-password" class="form-label text-secondary small fw-bold">Temporary Password</label>
+                        <input type="password" class="yg-input form-glass-input" id="modal-password" name="password" placeholder="At least 6 characters" style="border-radius: 8px;">
                     </div>
                     <div class="row">
                         <div class="col-md-6 mb-3">
-                            <label for="modal-phone" class="form-label">Phone Number</label>
-                            <input type="tel" class="form-control form-glass-input" id="modal-phone" name="phone" required placeholder="e.g. 9876543210">
+                            <label for="modal-phone" class="form-label text-secondary small fw-bold">Phone Number</label>
+                            <input type="tel" class="yg-input form-glass-input" id="modal-phone" name="phone" required placeholder="e.g. 9876543210" style="border-radius: 8px;">
                         </div>
                         <div class="col-md-6 mb-3">
-                            <label for="modal-role" class="form-label">Access Role</label>
-                            <select class="form-select form-glass-input" id="modal-role" name="role" required>
+                            <label for="modal-role" class="form-label text-secondary small fw-bold">Access Role</label>
+                            <select class="yg-input form-glass-input" id="modal-role" name="role" required style="border-radius: 8px; padding: 10px 14px;">
                                 <option value="student">Student</option>
                                 <option value="teacher">Teacher</option>
                                 <option value="admin">Administrator</option>
@@ -313,25 +319,25 @@ if (isset($_GET['success'])) {
                     </div>
                     <div class="row">
                         <div class="col-md-6 mb-3">
-                            <label for="modal-department" class="form-label">Department</label>
-                            <input type="text" class="form-control form-glass-input" id="modal-department" name="department" placeholder="e.g. Computer Science, IT">
+                            <label for="modal-department" class="form-label text-secondary small fw-bold">Department</label>
+                            <input type="text" class="yg-input form-glass-input" id="modal-department" name="department" placeholder="e.g. Computer Science, IT" style="border-radius: 8px;">
                         </div>
                         <div class="col-md-6 mb-3">
-                            <label for="modal-wallet" class="form-label">Wallet Balance (₹)</label>
-                            <input type="number" step="0.01" class="form-control form-glass-input" id="modal-wallet" name="wallet_balance" value="0.00" required>
+                            <label for="modal-wallet" class="form-label text-secondary small fw-bold">Wallet Balance (₹)</label>
+                            <input type="number" step="0.01" class="yg-input form-glass-input" id="modal-wallet" name="wallet_balance" value="0.00" required style="border-radius: 8px;">
                         </div>
                     </div>
                     <div class="mb-3" id="field-status">
-                        <label for="modal-status" class="form-label">Status</label>
-                        <select class="form-select form-glass-input" id="modal-status" name="status" required>
+                        <label for="modal-status" class="form-label text-secondary small fw-bold">Status</label>
+                        <select class="yg-input form-glass-input" id="modal-status" name="status" required style="border-radius: 8px; padding: 10px 14px;">
                             <option value="active">Active</option>
                             <option value="inactive">Inactive</option>
                         </select>
                     </div>
                 </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                    <button type="submit" class="btn btn-primary" id="modal-submit-btn">Save Account</button>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="yg-btn yg-btn-outline" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="yg-btn yg-btn-primary" id="modal-submit-btn">Save Account</button>
                 </div>
             </form>
         </div>
@@ -340,27 +346,27 @@ if (isset($_GET['success'])) {
 
 <!-- Modal: Reset Password -->
 <div class="modal fade" id="passwordResetModal" tabindex="-1" aria-labelledby="pwdResetLabel" aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content yg-modal-content border-0 card-glass" style="border-radius: var(--border-radius-lg);">
             <form action="users.php" method="POST">
                 <input type="hidden" name="csrf_token" value="<?php echo getCSRFToken(); ?>">
                 <input type="hidden" name="action" value="reset_password">
                 <input type="hidden" id="reset-id" name="id" value="">
 
-                <div class="modal-header">
-                    <h5 class="modal-title fw-bold" id="pwdResetLabel">Reset Password</h5>
+                <div class="modal-header border-0 pb-0">
+                    <h5 class="modal-title fw-bold text-primary" id="pwdResetLabel">Reset Password</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <div class="modal-body px-4">
-                    <p class="small text-secondary">Set a new temporary password for user: <strong id="reset-username" class="text-primary"></strong></p>
+                <div class="modal-body py-4">
+                    <p class="small text-secondary mb-3">Set a new temporary password for user: <strong id="reset-username" class="text-primary"></strong></p>
                     <div class="mb-3">
-                        <label for="reset-pwd" class="form-label">New Password</label>
-                        <input type="password" class="form-control form-glass-input" id="reset-pwd" name="password" required placeholder="Minimum 6 characters" minlength="6">
+                        <label for="reset-pwd" class="form-label text-secondary small fw-bold">New Password</label>
+                        <input type="password" class="yg-input form-glass-input" id="reset-pwd" name="password" required placeholder="Minimum 6 characters" minlength="6" style="border-radius: 8px;">
                     </div>
                 </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                    <button type="submit" class="btn btn-warning text-dark">Confirm Reset</button>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="yg-btn yg-btn-outline" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="yg-btn yg-btn-primary" style="background: linear-gradient(135deg, var(--color-warm-yellow) 0%, var(--color-warm-orange) 100%) !important; border: none !important;">Confirm Reset</button>
                 </div>
             </form>
         </div>

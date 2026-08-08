@@ -98,13 +98,13 @@ try {
 
 <?php require_once __DIR__ . '/../includes/navbar.php'; ?>
 
-<div class="container px-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
+<div class="container yg-container my-5">
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
         <div>
-            <h2 class="text-primary mb-0">Inventory Tracking</h2>
-            <p class="text-secondary small">Track kitchen ingredients, trigger stock alerts, and control item availabilities</p>
+            <h2 class="text-primary mb-0" style="font-family: var(--font-heading);">Inventory Tracking</h2>
+            <p class="text-secondary small mb-0" style="font-family: var(--font-body);">Track kitchen ingredients, trigger stock alerts, and control item availabilities</p>
         </div>
-        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#inventoryModal" onclick="openAddModal()"><i class="bi bi-plus-lg me-1"></i>Add New Ingredient</button>
+        <button class="yg-btn yg-btn-primary" data-bs-toggle="modal" data-bs-target="#inventoryModal" onclick="openAddModal()"><i class="bi bi-plus-lg me-1"></i>Add New Ingredient</button>
     </div>
 
     <?php if ($error): ?>
@@ -122,11 +122,11 @@ try {
     <?php endif; ?>
 
     <!-- Inventory Stock Table -->
-    <div class="card-glass p-4 mb-5">
+    <div class="card-glass p-4 mb-5" style="border-radius: var(--border-radius-lg);">
         <div class="table-responsive">
-            <table class="table align-middle">
+            <table class="table align-middle" style="font-family: var(--font-body);">
                 <thead>
-                    <tr>
+                    <tr style="font-family: var(--font-heading); font-weight: 700; color: var(--text-primary);">
                         <th>ID</th>
                         <th>Ingredient Name</th>
                         <th>Current Stock Level</th>
@@ -139,14 +139,14 @@ try {
                 <tbody>
                     <?php if (count($inventory) === 0): ?>
                         <tr>
-                            <td colspan="7" class="text-center text-secondary py-4">No ingredients registered.</td>
+                            <td colspan="7" class="text-center text-secondary py-5">No ingredients registered.</td>
                         </tr>
                     <?php else: ?>
                         <?php foreach ($inventory as $item): ?>
                             <?php 
                             $isLow = $item['current_stock'] <= $item['low_stock_limit'];
                             ?>
-                            <tr class="<?php echo $isLow ? 'table-danger-subtle' : ''; ?>">
+                            <tr class="<?php echo $isLow ? 'table-danger-subtle' : ''; ?>" style="border-color: var(--border-glass) !important;">
                                 <td>#<?php echo $item['id']; ?></td>
                                 <td><h6 class="mb-0 fw-bold"><?php echo sanitize($item['item_name']); ?></h6></td>
                                 <td>
@@ -154,23 +154,26 @@ try {
                                         <?php echo number_format($item['current_stock'], 1); ?>
                                     </span>
                                 </td>
-                                <td><span class="badge bg-secondary-subtle text-secondary-emphasis"><?php echo sanitize($item['unit']); ?></span></td>
+                                <td><span class="badge bg-secondary-subtle text-secondary-emphasis" style="border-radius: 6px;"><?php echo sanitize($item['unit']); ?></span></td>
                                 <td><?php echo number_format($item['low_stock_limit'], 1); ?></td>
                                 <td>
                                     <?php if ($isLow): ?>
-                                        <span class="badge bg-danger text-white animate-pulse"><i class="bi bi-exclamation-triangle me-1"></i>Low Stock</span>
+                                        <span class="yg-badge yg-badge-nonveg px-3 py-1 fw-bold" style="border-radius: 20px;"><i class="bi bi-exclamation-triangle me-1"></i>Low Stock</span>
                                     <?php else: ?>
-                                        <span class="badge bg-success text-white">Sufficient</span>
+                                        <span class="yg-badge yg-badge-veg px-3 py-1 fw-bold" style="border-radius: 20px;"><i class="bi bi-check-circle me-1"></i>Sufficient</span>
                                     <?php endif; ?>
                                 </td>
                                 <td class="text-end">
-                                    <button class="btn btn-sm btn-outline-primary me-1" 
-                                            data-bs-toggle="modal" 
-                                            data-bs-target="#inventoryModal" 
-                                            onclick='openEditModal(<?php echo json_encode($item); ?>)'>
-                                        Update Stock
-                                    </button>
-                                    <a href="inventory.php?delete=<?php echo $item['id']; ?>" class="btn btn-sm btn-outline-danger" onclick="return confirm('Delete this ingredient? This will clear its associations with menu items.');">Delete</a>
+                                    <div class="d-flex justify-content-end gap-2 align-items-center">
+                                        <button class="yg-btn yg-btn-outline btn-sm py-1 px-3" 
+                                                data-bs-toggle="modal" 
+                                                data-bs-target="#inventoryModal" 
+                                                style="font-size: 12px; border-radius: 8px;"
+                                                onclick='openEditModal(<?php echo json_encode($item); ?>)'>
+                                            Update Stock
+                                        </button>
+                                        <a href="inventory.php?delete=<?php echo $item['id']; ?>" class="yg-btn yg-btn-outline btn-sm py-1 px-3 border-danger" style="font-size: 12px; border-radius: 8px; color: #EF4444 !important;" onclick="return confirm('Delete this ingredient? This will clear its associations with menu items.');">Delete</a>
+                                    </div>
                                 </td>
                             </tr>
                         <?php endforeach; ?>
@@ -183,32 +186,32 @@ try {
 
 <!-- Modal for Adding / Editing Inventory Item -->
 <div class="modal fade" id="inventoryModal" tabindex="-1" aria-labelledby="inventoryModalLabel" aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content yg-modal-content border-0 card-glass" style="border-radius: var(--border-radius-lg);">
             <form action="inventory.php" method="POST">
                 <input type="hidden" name="csrf_token" value="<?php echo getCSRFToken(); ?>">
                 <input type="hidden" id="modal-action" name="action" value="add">
                 <input type="hidden" id="modal-id" name="id" value="">
 
-                <div class="modal-header">
-                    <h5 class="modal-title fw-bold" id="inventoryModalLabel">Add Ingredient</h5>
+                <div class="modal-header border-0 pb-0">
+                    <h5 class="modal-title fw-bold text-primary" id="inventoryModalLabel">Add Ingredient</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 
-                <div class="modal-body px-4">
+                <div class="modal-body py-4">
                     <div class="mb-3" id="name-group">
-                        <label for="modal-name" class="form-label">Ingredient Name</label>
-                        <input type="text" class="form-control form-glass-input" id="modal-name" name="item_name" required placeholder="Bread, Cheese, Vegetables">
-                    </div>
+                        <label for="modal-name" class="form-label text-secondary small fw-bold">Ingredient Name</label>
+                        <input type="text" class="yg-input form-glass-input" id="modal-name" name="item_name" required placeholder="Bread, Cheese, Vegetables" style="border-radius: 8px;">
+                      </div>
 
                     <div class="row">
                         <div class="col-md-6 mb-3">
-                            <label for="modal-stock" class="form-label">Current Stock</label>
-                            <input type="number" step="0.1" class="form-control form-glass-input" id="modal-stock" name="current_stock" required>
+                            <label for="modal-stock" class="form-label text-secondary small fw-bold">Current Stock</label>
+                            <input type="number" step="0.1" class="yg-input form-glass-input" id="modal-stock" name="current_stock" required style="border-radius: 8px;">
                         </div>
                         <div class="col-md-6 mb-3" id="unit-group">
-                            <label for="modal-unit" class="form-label">Unit</label>
-                            <select class="form-select form-glass-input" id="modal-unit" name="unit" required>
+                            <label for="modal-unit" class="form-label text-secondary small fw-bold">Unit</label>
+                            <select class="yg-input form-glass-input" id="modal-unit" name="unit" required style="border-radius: 8px; padding: 10px 14px;">
                                 <option value="g">Grams (g)</option>
                                 <option value="ml">Milliliters (ml)</option>
                                 <option value="pcs">Pieces (pcs)</option>
@@ -217,14 +220,14 @@ try {
                     </div>
 
                     <div class="mb-3">
-                        <label for="modal-limit" class="form-label">Low Stock Threshold Limit</label>
-                        <input type="number" step="0.1" class="form-control form-glass-input" id="modal-limit" name="low_stock_limit" required>
+                        <label for="modal-limit" class="form-label text-secondary small fw-bold">Low Stock Threshold Limit</label>
+                        <input type="number" step="0.1" class="yg-input form-glass-input" id="modal-limit" name="low_stock_limit" required style="border-radius: 8px;">
                     </div>
                 </div>
 
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                    <button type="submit" class="btn btn-primary" id="modal-submit-btn">Add Ingredient</button>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="yg-btn yg-btn-outline" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="yg-btn yg-btn-primary" id="modal-submit-btn">Add Ingredient</button>
                 </div>
             </form>
         </div>

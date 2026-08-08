@@ -11,8 +11,19 @@ require_once __DIR__ . '/auth_helper.php';
 $pageTitle = isset($pageTitle) ? $pageTitle . " - College Canteen" : "College Canteen System";
 ?>
 <!DOCTYPE html>
-<html lang="en" data-theme="<?php echo $_SESSION['theme'] ?? 'light'; ?>">
+<html lang="en">
 <head>
+    <script>
+        (function() {
+            let savedTheme = 'light';
+            try {
+                savedTheme = localStorage.getItem('theme') || 'light';
+            } catch (e) {
+                // Safely handle disabled localStorage/private browsing modes
+            }
+            document.documentElement.setAttribute('data-theme', savedTheme);
+        })();
+    </script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?php echo sanitize($pageTitle); ?></title>
@@ -20,13 +31,13 @@ $pageTitle = isset($pageTitle) ? $pageTitle . " - College Canteen" : "College Ca
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous">
     <!-- Bootstrap Icons -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet" crossorigin="anonymous">
-    <!-- Google Fonts: Poppins -->
+    <!-- Google Fonts: Poppins & Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <!-- Core Custom Styles -->
-    <link rel="stylesheet" href="<?php echo BASE_URL; ?>assets/css/style.css?v=1.2">
-    <link rel="stylesheet" href="<?php echo BASE_URL; ?>assets/css/dark-mode.css?v=1.2">
+    <link rel="stylesheet" href="<?php echo BASE_URL; ?>assets/css/style.css?v=1.4">
+    <link rel="stylesheet" href="<?php echo BASE_URL; ?>assets/css/dark-mode.css?v=1.4">
     <!-- Chart.js (Loaded dynamically from CDN when requested) -->
     <?php if (isset($loadCharts) && $loadCharts): ?>
         <script src="https://cdn.jsdelivr.net/npm/chart.js" crossorigin="anonymous"></script>

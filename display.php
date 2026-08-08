@@ -32,7 +32,7 @@ try {
         :root {
             --bg-primary: #030712;
             --bg-card: #0b0f19;
-            --primary: #6366f1;
+            --primary: #FF9800;
             --success: #10b981;
             --warning: #f59e0b;
             --text-primary: #f9fafb;

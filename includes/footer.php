@@ -4,7 +4,7 @@
             <div class="row g-4 justify-content-between">
                 <div class="col-md-4">
                     <h6 class="text-white fw-bold d-flex align-items-center gap-2 mb-3">
-                        <i class="bi bi-cup-hot text-primary"></i> College Canteen
+                        <img src="<?php echo BASE_URL; ?>assets/images/logo.png" alt="YummyGo Logo" style="width: 24px; height: 24px; object-fit: contain; border-radius: 50%;"> YummyGo
                     </h6>
                     <p class="small text-secondary">A smart digital ecosystem designed to minimize counter queue waiting times, streamline order distribution, and prioritize priority pickup times.</p>
                 </div>
@@ -40,7 +40,7 @@
     <!-- Bootstrap 5 Bundle JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
     <!-- Core Helper JS -->
-    <script src="<?php echo BASE_URL; ?>assets/js/app.js"></script>
+    <script src="<?php echo BASE_URL; ?>assets/js/app.js?v=1.4"></script>
 </body>
 </html>
 

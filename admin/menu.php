@@ -153,13 +153,13 @@ try {
 
 <?php require_once __DIR__ . '/../includes/navbar.php'; ?>
 
-<div class="container px-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
+<div class="container yg-container my-5">
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
         <div>
-            <h2 class="text-primary mb-0">Menu Management</h2>
-            <p class="text-secondary small">Manage food items, pricing, availability, and tags</p>
+            <h2 class="text-primary mb-0" style="font-family: var(--font-heading);">Menu Management</h2>
+            <p class="text-secondary small mb-0" style="font-family: var(--font-body);">Manage food items, pricing, availability, and tags</p>
         </div>
-        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#menuModal" onclick="openAddModal()"><i class="bi bi-plus-lg me-1"></i>Add Food Item</button>
+        <button class="yg-btn yg-btn-primary" data-bs-toggle="modal" data-bs-target="#menuModal" onclick="openAddModal()"><i class="bi bi-plus-lg me-1"></i>Add Food Item</button>
     </div>
 
     <?php if ($error): ?>
@@ -177,11 +177,11 @@ try {
     <?php endif; ?>
 
     <!-- Menu Items Table -->
-    <div class="card-glass p-4 mb-5">
+    <div class="card-glass p-4 mb-5" style="border-radius: var(--border-radius-lg);">
         <div class="table-responsive">
-            <table class="table align-middle">
+            <table class="table align-middle" style="font-family: var(--font-body);">
                 <thead>
-                    <tr>
+                    <tr style="font-family: var(--font-heading); font-weight: 700; color: var(--text-primary);">
                         <th>Image</th>
                         <th>Name</th>
                         <th>Category</th>
@@ -196,20 +196,20 @@ try {
                 <tbody>
                     <?php if (count($menuItems) === 0): ?>
                         <tr>
-                            <td colspan="9" class="text-center text-secondary py-4">No menu items found.</td>
+                            <td colspan="9" class="text-center text-secondary py-5">No menu items found.</td>
                         </tr>
                     <?php else: ?>
                         <?php foreach ($menuItems as $item): ?>
-                            <tr>
+                            <tr style="border-color: var(--border-glass) !important;">
                                 <td>
-                                    <img src="<?php echo BASE_URL; ?>uploads/<?php echo sanitize($item['image_path']); ?>" alt="food" style="width: 50px; height: 50px; object-fit: cover; border-radius: 8px;">
+                                    <img src="<?php echo getProductImageUrl($item['image_path']); ?>" alt="food" style="width: 50px; height: 50px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border-glass);">
                                 </td>
                                 <td>
                                     <h6 class="mb-0 fw-bold"><?php echo sanitize($item['name']); ?></h6>
-                                    <span class="small text-muted"><?php echo sanitize(substr($item['description'], 0, 50)) . (strlen($item['description']) > 50 ? '...' : ''); ?></span>
+                                    <span class="small text-muted d-block" style="max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"><?php echo sanitize($item['description']); ?></span>
                                 </td>
-                                <td><?php echo sanitize($item['category_name'] ?? 'Uncategorized'); ?></td>
-                                <td>₹<?php echo number_format($item['price'], 2); ?></td>
+                                <td><span class="badge bg-secondary-subtle text-secondary-emphasis" style="border-radius: 6px;"><?php echo sanitize($item['category_name'] ?? 'Uncategorized'); ?></span></td>
+                                <td class="fw-bold">₹<?php echo number_format($item['price'], 2); ?></td>
                                 <td><?php echo $item['prep_time']; ?> min</td>
                                 <td>
                                     <span class="<?php echo $item['remaining_quantity'] <= 10 ? 'text-danger fw-bold' : ''; ?>">
@@ -217,29 +217,36 @@ try {
                                     </span> / <?php echo $item['daily_limit']; ?>
                                 </td>
                                 <td>
-                                    <span class="<?php echo $item['is_veg'] ? 'badge-veg' : 'badge-nonveg'; ?> me-1">
-                                        <?php echo $item['is_veg'] ? 'Veg' : 'Non-Veg'; ?>
-                                    </span>
-                                    <?php if ($item['is_high_protein']): ?>
-                                        <span class="badge bg-info text-white me-1" style="font-size: 0.7rem;">Protein</span>
-                                    <?php endif; ?>
-                                    <?php if ($item['is_low_cal']): ?>
-                                        <span class="badge bg-success text-white" style="font-size: 0.7rem;">Low Cal</span>
-                                    <?php endif; ?>
+                                    <div class="d-flex flex-wrap gap-1">
+                                        <span class="<?php echo $item['is_veg'] ? 'yg-badge-veg' : 'yg-badge-nonveg'; ?> px-2 py-0.5 small fw-bold" style="border-radius: 12px; font-size: 11px;">
+                                            <?php echo $item['is_veg'] ? 'Veg' : 'Non-Veg'; ?>
+                                        </span>
+                                        <?php if ($item['is_high_protein']): ?>
+                                            <span class="badge bg-info text-white" style="font-size: 10px; border-radius: 12px; padding: 3px 8px;">Protein</span>
+                                        <?php endif; ?>
+                                        <?php if ($item['is_low_cal']): ?>
+                                            <span class="badge bg-success text-white" style="font-size: 10px; border-radius: 12px; padding: 3px 8px;">Low Cal</span>
+                                        <?php endif; ?>
+                                    </div>
                                 </td>
                                 <td>
-                                    <span class="badge <?php echo $item['is_available'] ? 'bg-success' : 'bg-danger'; ?>">
-                                        <?php echo $item['is_available'] ? 'Active' : 'Disabled'; ?>
-                                    </span>
+                                    <?php if ($item['is_available']): ?>
+                                        <span class="yg-badge yg-badge-veg px-3 py-1 fw-bold" style="border-radius: 20px;">Active</span>
+                                    <?php else: ?>
+                                        <span class="yg-badge yg-badge-nonveg px-3 py-1 fw-bold" style="border-radius: 20px;">Disabled</span>
+                                    <?php endif; ?>
                                 </td>
                                 <td class="text-end">
-                                    <button class="btn btn-sm btn-outline-primary me-1" 
-                                            data-bs-toggle="modal" 
-                                            data-bs-target="#menuModal" 
-                                            onclick='openEditModal(<?php echo json_encode($item); ?>)'>
-                                        Edit
-                                    </button>
-                                    <a href="menu.php?delete=<?php echo $item['id']; ?>" class="btn btn-sm btn-outline-danger" onclick="return confirm('Delete this menu item?');">Delete</a>
+                                    <div class="d-flex justify-content-end gap-2 align-items-center">
+                                        <button class="yg-btn yg-btn-outline btn-sm py-1 px-3" 
+                                                data-bs-toggle="modal" 
+                                                data-bs-target="#menuModal" 
+                                                style="font-size: 12px; border-radius: 8px;"
+                                                onclick='openEditModal(<?php echo json_encode($item); ?>)'>
+                                            Edit
+                                        </button>
+                                        <a href="menu.php?delete=<?php echo $item['id']; ?>" class="yg-btn yg-btn-outline btn-sm py-1 px-3 border-danger" style="font-size: 12px; border-radius: 8px; color: #EF4444 !important;" onclick="return confirm('Delete this menu item?');">Delete</a>
+                                    </div>
                                 </td>
                             </tr>
                         <?php endforeach; ?>
@@ -252,28 +259,28 @@ try {
 
 <!-- Modal for Adding / Editing Menu Items -->
 <div class="modal fade" id="menuModal" tabindex="-1" aria-labelledby="menuModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-lg">
-        <div class="modal-content">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content yg-modal-content border-0 card-glass" style="border-radius: var(--border-radius-lg);">
             <form action="menu.php" method="POST" enctype="multipart/form-data">
                 <input type="hidden" name="csrf_token" value="<?php echo getCSRFToken(); ?>">
                 <input type="hidden" id="modal-action" name="action" value="add">
                 <input type="hidden" id="modal-id" name="id" value="">
                 <input type="hidden" id="modal-existing-image" name="existing_image" value="default_food.jpg">
 
-                <div class="modal-header">
-                    <h5 class="modal-title fw-bold" id="menuModalLabel">Add Food Item</h5>
+                <div class="modal-header border-0 pb-0">
+                    <h5 class="modal-title fw-bold text-primary" id="menuModalLabel">Add Food Item</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 
-                <div class="modal-body px-4">
+                <div class="modal-body py-4">
                     <div class="row">
                         <div class="col-md-6 mb-3">
-                            <label for="modal-name" class="form-label">Food Name</label>
-                            <input type="text" class="form-control form-glass-input" id="modal-name" name="name" required>
+                            <label for="modal-name" class="form-label text-secondary small fw-bold">Food Name</label>
+                            <input type="text" class="yg-input form-glass-input" id="modal-name" name="name" required style="border-radius: 8px;">
                         </div>
                         <div class="col-md-6 mb-3">
-                            <label for="modal-category" class="form-label">Category</label>
-                            <select class="form-select form-glass-input" id="modal-category" name="category_id" required>
+                            <label for="modal-category" class="form-label text-secondary small fw-bold">Category</label>
+                            <select class="yg-input form-glass-input" id="modal-category" name="category_id" required style="border-radius: 8px; padding: 10px 14px;">
                                 <option value="">Select Category</option>
                                 <?php foreach ($categories as $cat): ?>
                                     <option value="<?php echo $cat['id']; ?>"><?php echo sanitize($cat['name']); ?></option>
@@ -283,44 +290,44 @@ try {
                     </div>
 
                     <div class="mb-3">
-                        <label for="modal-description" class="form-label">Description</label>
-                        <textarea class="form-control form-glass-input" id="modal-description" name="description" rows="3" required></textarea>
+                        <label for="modal-description" class="form-label text-secondary small fw-bold">Description</label>
+                        <textarea class="yg-input form-glass-input" id="modal-description" name="description" rows="3" required style="border-radius: 8px;"></textarea>
                     </div>
 
                     <div class="row">
                         <div class="col-md-4 mb-3">
-                            <label for="modal-price" class="form-label">Price (₹)</label>
-                            <input type="number" step="0.01" class="form-control form-glass-input" id="modal-price" name="price" required>
+                            <label for="modal-price" class="form-label text-secondary small fw-bold">Price (₹)</label>
+                            <input type="number" step="0.01" class="yg-input form-glass-input" id="modal-price" name="price" required style="border-radius: 8px;">
                         </div>
                         <div class="col-md-4 mb-3">
-                            <label for="modal-prep" class="form-label">Prep Time (Mins)</label>
-                            <input type="number" class="form-control form-glass-input" id="modal-prep" name="prep_time" required>
+                            <label for="modal-prep" class="form-label text-secondary small fw-bold">Prep Time (Mins)</label>
+                            <input type="number" class="yg-input form-glass-input" id="modal-prep" name="prep_time" required style="border-radius: 8px;">
                         </div>
                         <div class="col-md-4 mb-3">
-                            <label for="modal-calories" class="form-label">Calories</label>
-                            <input type="number" class="form-control form-glass-input" id="modal-calories" name="calories">
-                        </div>
-                    </div>
-
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label for="modal-limit" class="form-label">Daily Limit</label>
-                            <input type="number" class="form-control form-glass-input" id="modal-limit" name="daily_limit" required>
-                        </div>
-                        <div class="col-md-6 mb-3">
-                            <label for="modal-qty" class="form-label">Remaining Qty</label>
-                            <input type="number" class="form-control form-glass-input" id="modal-qty" name="remaining_quantity" required>
+                            <label for="modal-calories" class="form-label text-secondary small fw-bold">Calories</label>
+                            <input type="number" class="yg-input form-glass-input" id="modal-calories" name="calories" style="border-radius: 8px;">
                         </div>
                     </div>
 
                     <div class="row">
                         <div class="col-md-6 mb-3">
-                            <label for="modal-ingredients" class="form-label">Ingredients (comma-separated)</label>
-                            <input type="text" class="form-control form-glass-input" id="modal-ingredients" name="ingredients" placeholder="Paneer, Butter, Onions">
+                            <label for="modal-limit" class="form-label text-secondary small fw-bold">Daily Limit</label>
+                            <input type="number" class="yg-input form-glass-input" id="modal-limit" name="daily_limit" required style="border-radius: 8px;">
                         </div>
                         <div class="col-md-6 mb-3">
-                            <label for="modal-allergens" class="form-label">Allergens</label>
-                            <input type="text" class="form-control form-glass-input" id="modal-allergens" name="allergens" placeholder="Dairy, Nuts, Gluten">
+                            <label for="modal-qty" class="form-label text-secondary small fw-bold">Remaining Qty</label>
+                            <input type="number" class="yg-input form-glass-input" id="modal-qty" name="remaining_quantity" required style="border-radius: 8px;">
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="modal-ingredients" class="form-label text-secondary small fw-bold">Ingredients (comma-separated)</label>
+                            <input type="text" class="yg-input form-glass-input" id="modal-ingredients" name="ingredients" placeholder="Paneer, Butter, Onions" style="border-radius: 8px;">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="modal-allergens" class="form-label text-secondary small fw-bold">Allergens</label>
+                            <input type="text" class="yg-input form-glass-input" id="modal-allergens" name="allergens" placeholder="Dairy, Nuts, Gluten" style="border-radius: 8px;">
                         </div>
                     </div>
 
@@ -328,39 +335,39 @@ try {
                         <div class="col-md-3">
                             <div class="form-check form-switch">
                                 <input class="form-check-input" type="checkbox" id="modal-veg" name="is_veg" checked>
-                                <label class="form-check-label" for="modal-veg">Is Vegetarian</label>
+                                <label class="form-check-label text-secondary small fw-bold" for="modal-veg">Is Vegetarian</label>
                             </div>
                         </div>
                         <div class="col-md-3">
                             <div class="form-check form-switch">
                                 <input class="form-check-input" type="checkbox" id="modal-protein" name="is_high_protein">
-                                <label class="form-check-label" for="modal-protein">High Protein</label>
+                                <label class="form-check-label text-secondary small fw-bold" for="modal-protein">High Protein</label>
                             </div>
                         </div>
                         <div class="col-md-3">
                             <div class="form-check form-switch">
                                 <input class="form-check-input" type="checkbox" id="modal-lowcal" name="is_low_cal">
-                                <label class="form-check-label" for="modal-lowcal">Low Calorie</label>
+                                <label class="form-check-label text-secondary small fw-bold" for="modal-lowcal">Low Calorie</label>
                             </div>
                         </div>
                         <div class="col-md-3">
                             <div class="form-check form-switch">
                                 <input class="form-check-input" type="checkbox" id="modal-available" name="is_available" checked>
-                                <label class="form-check-label" for="modal-available">Is Active</label>
+                                <label class="form-check-label text-secondary small fw-bold" for="modal-available">Is Active</label>
                             </div>
                         </div>
                     </div>
 
                     <div class="mb-3">
-                        <label for="modal-image" class="form-label">Food Image</label>
-                        <input type="file" class="form-control form-glass-input" id="modal-image" name="image">
-                        <span class="small text-muted">Upload an image file (JPG, PNG, WEBP). Leave empty to keep existing.</span>
+                        <label for="modal-image" class="form-label text-secondary small fw-bold">Food Image</label>
+                        <input type="file" class="yg-input form-glass-input" id="modal-image" name="image" style="border-radius: 8px; padding: 10px 14px;">
+                        <span class="small text-muted d-block mt-1">Upload an image file (JPG, PNG, WEBP). Leave empty to keep existing.</span>
                     </div>
                 </div>
 
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                    <button type="submit" class="btn btn-primary" id="modal-submit-btn">Add Food</button>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="yg-btn yg-btn-outline" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="yg-btn yg-btn-primary" id="modal-submit-btn">Add Food</button>
                 </div>
             </form>
         </div>

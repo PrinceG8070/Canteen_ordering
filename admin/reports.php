@@ -120,25 +120,25 @@ try {
 
 <?php require_once __DIR__ . '/../includes/navbar.php'; ?>
 
-<div class="container px-4">
+<div class="container yg-container my-5">
     <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
         <div>
-            <h2 class="text-primary mb-0">Business Intelligence Reports</h2>
-            <p class="text-secondary small mb-0">Generate details of canteen sales, category metrics, cancel rates, and food wastage estimates</p>
+            <h2 class="text-primary mb-0" style="font-family: var(--font-heading);">Business Intelligence Reports</h2>
+            <p class="text-secondary small mb-0" style="font-family: var(--font-body);">Generate details of canteen sales, category metrics, cancel rates, and food wastage estimates</p>
         </div>
         <div class="d-flex gap-2">
             <!-- Export buttons passing filter parameters -->
-            <a href="export.php?export_type=pdf&report_type=<?php echo $reportType; ?>&date_range=<?php echo $dateRange; ?>" target="_blank" class="btn btn-outline-danger"><i class="bi bi-file-earmark-pdf-fill me-1"></i>Export PDF</a>
-            <a href="export.php?export_type=csv&report_type=<?php echo $reportType; ?>&date_range=<?php echo $dateRange; ?>" class="btn btn-outline-success"><i class="bi bi-file-earmark-spreadsheet-fill me-1"></i>Export Excel</a>
+            <a href="export.php?export_type=pdf&report_type=<?php echo $reportType; ?>&date_range=<?php echo $dateRange; ?>" target="_blank" class="yg-btn yg-btn-outline border-danger px-3 py-2" style="font-size: 14px; color: #EF4444 !important;"><i class="bi bi-file-earmark-pdf-fill me-1"></i>Export PDF</a>
+            <a href="export.php?export_type=csv&report_type=<?php echo $reportType; ?>&date_range=<?php echo $dateRange; ?>" class="yg-btn yg-btn-outline border-success px-3 py-2" style="font-size: 14px; color: #10B981 !important;"><i class="bi bi-file-earmark-spreadsheet-fill me-1"></i>Export Excel</a>
         </div>
     </div>
 
     <!-- Filters Panel -->
-    <div class="card-glass p-4 mb-4">
-        <form action="reports.php" method="GET" class="row g-3">
+    <div class="card-glass p-4 mb-4" style="border-radius: var(--border-radius-lg);">
+        <form action="reports.php" method="GET" class="row g-3" style="font-family: var(--font-body);">
             <div class="col-md-4">
                 <label for="report-select" class="form-label text-secondary small fw-bold">Report Type</label>
-                <select class="form-select form-glass-input" id="report-select" name="report_type">
+                <select class="yg-input form-glass-input" id="report-select" name="report_type" style="border-radius: 8px; padding: 10px 14px;">
                     <option value="revenue" <?php echo $reportType === 'revenue' ? 'selected' : ''; ?>>Revenue Report</option>
                     <option value="food_sales" <?php echo $reportType === 'food_sales' ? 'selected' : ''; ?>>Food Sales & Demand</option>
                     <option value="waste" <?php echo $reportType === 'waste' ? 'selected' : ''; ?>>Food Wastage Estimation</option>
@@ -148,7 +148,7 @@ try {
             
             <div class="col-md-4">
                 <label for="range-select" class="form-label text-secondary small fw-bold">Timeframe (For Revenue)</label>
-                <select class="form-select form-glass-input" id="range-select" name="date_range">
+                <select class="yg-input form-glass-input" id="range-select" name="date_range" style="border-radius: 8px; padding: 10px 14px;">
                     <option value="daily" <?php echo $dateRange === 'daily' ? 'selected' : ''; ?>>Today (Daily)</option>
                     <option value="weekly" <?php echo $dateRange === 'weekly' ? 'selected' : ''; ?>>Last 7 Days (Weekly)</option>
                     <option value="monthly" <?php echo $dateRange === 'monthly' ? 'selected' : ''; ?>>Last 30 Days (Monthly)</option>
@@ -156,7 +156,7 @@ try {
             </div>
             
             <div class="col-md-4 d-flex align-items-end">
-                <button type="submit" class="btn btn-primary w-100 py-2.5">Generate Report</button>
+                <button type="submit" class="yg-btn yg-btn-primary w-100 py-3 mt-1">Generate Report</button>
             </div>
         </form>
     </div>
@@ -165,14 +165,14 @@ try {
     <div class="row g-4 mb-5">
         <!-- Main Data Table -->
         <div class="col-lg-8">
-            <div class="card-glass p-4 h-100">
-                <h5 class="fw-bold text-primary mb-3"><i class="bi bi-table me-2"></i><?php echo $reportTitle; ?></h5>
+            <div class="card-glass p-4 h-100" style="border-radius: var(--border-radius-lg);">
+                <h5 class="fw-bold text-primary mb-3" style="font-family: var(--font-heading);"><i class="bi bi-table me-2"></i><?php echo $reportTitle; ?></h5>
                 
                 <div class="table-responsive">
                     <?php if ($reportType === 'revenue'): ?>
-                        <table class="table align-middle">
+                        <table class="table align-middle" style="font-family: var(--font-body);">
                             <thead>
-                                <tr>
+                                <tr style="font-family: var(--font-heading); font-weight: 700; color: var(--text-primary);">
                                     <th>Date</th>
                                     <th>Orders Placed</th>
                                     <th>Cancelled</th>
@@ -181,19 +181,19 @@ try {
                             </thead>
                             <tbody>
                                 <?php foreach ($reportData as $row): ?>
-                                    <tr>
+                                    <tr style="border-color: var(--border-glass) !important;">
                                         <td><strong><?php echo date('M d, Y', strtotime($row['date'])); ?></strong></td>
                                         <td><?php echo $row['total_orders']; ?> orders</td>
-                                        <td><span class="text-danger"><?php echo $row['cancelled_orders']; ?></span></td>
+                                        <td><span class="text-danger fw-bold"><?php echo $row['cancelled_orders']; ?></span></td>
                                         <td class="text-end text-success fw-bold">₹<?php echo number_format($row['revenue'], 2); ?></td>
                                     </tr>
                                 <?php endforeach; ?>
                             </tbody>
                         </table>
                     <?php elseif ($reportType === 'food_sales'): ?>
-                        <table class="table align-middle">
+                        <table class="table align-middle" style="font-family: var(--font-body);">
                             <thead>
-                                <tr>
+                                <tr style="font-family: var(--font-heading); font-weight: 700; color: var(--text-primary);">
                                     <th>Food Item</th>
                                     <th>Category</th>
                                     <th>Quantity Sold</th>
@@ -202,9 +202,9 @@ try {
                             </thead>
                             <tbody>
                                 <?php foreach ($reportData as $row): ?>
-                                    <tr>
+                                    <tr style="border-color: var(--border-glass) !important;">
                                         <td><strong><?php echo sanitize($row['name']); ?></strong></td>
-                                        <td><?php echo sanitize($row['category_name'] ? $row['category_name'] : 'N/A'); ?></td>
+                                        <td><span class="badge bg-secondary-subtle text-secondary-emphasis" style="border-radius: 6px;"><?php echo sanitize($row['category_name'] ? $row['category_name'] : 'N/A'); ?></span></td>
                                         <td><?php echo $row['qty_sold']; ?> servings</td>
                                         <td class="text-end text-primary fw-bold">₹<?php echo number_format($row['total_sales'], 2); ?></td>
                                     </tr>
@@ -212,9 +212,9 @@ try {
                             </tbody>
                         </table>
                     <?php elseif ($reportType === 'waste'): ?>
-                        <table class="table align-middle">
+                        <table class="table align-middle" style="font-family: var(--font-body);">
                             <thead>
-                                <tr>
+                                <tr style="font-family: var(--font-heading); font-weight: 700; color: var(--text-primary);">
                                     <th>Food Item</th>
                                     <th>Prep Limit</th>
                                     <th>Sold Quantity</th>
@@ -224,20 +224,20 @@ try {
                             </thead>
                             <tbody>
                                 <?php foreach ($reportData as $row): ?>
-                                    <tr class="<?php echo $row['potential_waste'] > 10 ? 'table-warning-subtle' : ''; ?>">
+                                    <tr class="<?php echo $row['potential_waste'] > 10 ? 'table-warning-subtle' : ''; ?>" style="border-color: var(--border-glass) !important;">
                                         <td><strong><?php echo sanitize($row['name']); ?></strong></td>
                                         <td><?php echo $row['daily_limit']; ?></td>
                                         <td><?php echo $row['sold_qty']; ?></td>
                                         <td><span class="text-danger fw-bold"><?php echo $row['potential_waste']; ?></span></td>
-                                        <td class="text-end text-danger font-weight-bold">₹<?php echo number_format($row['waste_value'], 2); ?></td>
+                                        <td class="text-end text-danger fw-bold">₹<?php echo number_format($row['waste_value'], 2); ?></td>
                                     </tr>
                                 <?php endforeach; ?>
                             </tbody>
                         </table>
                     <?php elseif ($reportType === 'customers'): ?>
-                        <table class="table align-middle">
+                        <table class="table align-middle" style="font-family: var(--font-body);">
                             <thead>
-                                <tr>
+                                <tr style="font-family: var(--font-heading); font-weight: 700; color: var(--text-primary);">
                                     <th>User Role</th>
                                     <th>Total Orders</th>
                                     <th>Total Spending</th>
@@ -246,10 +246,10 @@ try {
                             </thead>
                             <tbody>
                                 <?php foreach ($reportData as $row): ?>
-                                    <tr>
+                                    <tr style="border-color: var(--border-glass) !important;">
                                         <td><strong class="text-capitalize"><?php echo $row['role']; ?></strong></td>
                                         <td><?php echo $row['total_orders']; ?></td>
-                                        <td>₹<?php echo number_format($row['total_spend'], 2); ?></td>
+                                        <td class="fw-bold">₹<?php echo number_format($row['total_spend'], 2); ?></td>
                                         <td class="text-end text-primary fw-bold">₹<?php echo number_format($row['avg_ticket'], 2); ?></td>
                                     </tr>
                                 <?php endforeach; ?>
@@ -263,16 +263,16 @@ try {
         <!-- Sidebar Analytics Charts (Busy Hours / Queue Stats) -->
         <div class="col-lg-4 d-flex flex-column gap-4">
             <!-- Busy Hours bar chart -->
-            <div class="card-glass p-4">
-                <h6 class="fw-bold text-primary mb-3"><i class="bi bi-clock-fill me-2"></i>Peak Ordering Hours</h6>
+            <div class="card-glass p-4" style="border-radius: var(--border-radius-lg);">
+                <h6 class="fw-bold text-primary mb-3" style="font-family: var(--font-heading);"><i class="bi bi-clock-fill me-2"></i>Peak Ordering Hours</h6>
                 <div style="height: 180px; position: relative;">
                     <canvas id="busyHoursChart"></canvas>
                 </div>
             </div>
             
             <!-- Order status pie chart -->
-            <div class="card-glass p-4">
-                <h6 class="fw-bold text-primary mb-3"><i class="bi bi-clipboard-check me-2"></i>Order Completion vs Cancel Rates</h6>
+            <div class="card-glass p-4" style="border-radius: var(--border-radius-lg);">
+                <h6 class="fw-bold text-primary mb-3" style="font-family: var(--font-heading);"><i class="bi bi-clipboard-check me-2"></i>Order Completion vs Cancel Rates</h6>
                 <div style="height: 180px; position: relative;">
                     <canvas id="cancelRatesChart"></canvas>
                 </div>

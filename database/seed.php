@@ -48,7 +48,7 @@ try {
     echo "✔ System Settings seeded.\n";
 
     // 3. Seed Categories
-    $categories = ['Breakfast', 'Lunch', 'Snacks', 'Beverages', 'Dessert'];
+    $categories = ['Maggi Specials', 'Crunchy Bites', 'Hot Beverages', 'Cold Drinks', 'Desserts'];
     $stmt = $pdo->prepare("INSERT INTO categories (name) VALUES (?) ON DUPLICATE KEY UPDATE name=name");
     foreach ($categories as $cat) {
         $stmt->execute([$cat]);
@@ -147,72 +147,201 @@ try {
         $invMap[$row['item_name']] = $row['id'];
     }
 
-    // 6. Seed Menu Items
+    // 6. Seed Menu Items (18 items matching Phase 4 and Phase 6)
     $menuItems = [
+        // 1. Maggi Specials
         [
-            'name' => 'Paneer Butter Masala',
-            'category_name' => 'Lunch',
-            'description' => 'Rich & creamy paneer cooked in a tomato-butter based gravy.',
-            'price' => 120.00,
-            'prep_time' => 15,
-            'calories' => 450,
-            'ingredients' => 'Paneer, Tomato, Butter, Spices',
-            'allergens' => 'Dairy',
-            'image_path' => 'paneer.jpg',
+            'name' => 'Classic Maggi',
+            'category_name' => 'Maggi Specials',
+            'description' => 'Your favorite instant noodles cooked to perfection with standard tastemaker.',
+            'price' => 40.00,
+            'prep_time' => 10,
+            'calories' => 300,
+            'ingredients' => 'Noodles, Spices',
+            'allergens' => 'Gluten',
+            'image_path' => 'classic_maggi.jpg',
             'is_veg' => 1,
             'is_available' => 1,
-            'daily_limit' => 40,
-            'remaining_quantity' => 40,
+            'daily_limit' => 100,
+            'remaining_quantity' => 100,
+            'is_high_protein' => 0,
+            'is_low_cal' => 0,
+            'rating' => 4.5
+        ],
+        [
+            'name' => 'Cheese Maggi',
+            'category_name' => 'Maggi Specials',
+            'description' => 'Classic Maggi loaded with grated cheddar and mozzarella cheese for a rich experience.',
+            'price' => 50.00,
+            'prep_time' => 10,
+            'calories' => 400,
+            'ingredients' => 'Noodles, Cheese, Spices',
+            'allergens' => 'Gluten, Dairy',
+            'image_path' => 'cheese_maggi.jpg',
+            'is_veg' => 1,
+            'is_available' => 1,
+            'daily_limit' => 80,
+            'remaining_quantity' => 80,
+            'is_high_protein' => 0,
+            'is_low_cal' => 0,
+            'rating' => 5.0
+        ],
+        [
+            'name' => 'Veggie Masala Maggi',
+            'category_name' => 'Maggi Specials',
+            'description' => 'Instant Maggi noodles cooked with finely chopped onions, tomatoes, and peas.',
+            'price' => 45.00,
+            'prep_time' => 10,
+            'calories' => 350,
+            'ingredients' => 'Noodles, Vegetables, Spices',
+            'allergens' => 'Gluten',
+            'image_path' => 'veggie_maggi.jpg',
+            'is_veg' => 1,
+            'is_available' => 1,
+            'daily_limit' => 80,
+            'remaining_quantity' => 80,
+            'is_high_protein' => 0,
+            'is_low_cal' => 0,
+            'rating' => 4.7
+        ],
+        // 2. Crunchy Bites
+        [
+            'name' => 'Samosa',
+            'category_name' => 'Crunchy Bites',
+            'description' => 'Crispy triangular pastry stuffed with spicy potato mash, served with chutney.',
+            'price' => 15.00,
+            'prep_time' => 5,
+            'calories' => 150,
+            'ingredients' => 'Potato, Flour, Oil, Spices',
+            'allergens' => 'Gluten',
+            'image_path' => 'samosa.jpg',
+            'is_veg' => 1,
+            'is_available' => 1,
+            'daily_limit' => 150,
+            'remaining_quantity' => 150,
+            'is_high_protein' => 0,
+            'is_low_cal' => 0,
+            'rating' => 4.6
+        ],
+        [
+            'name' => 'French Fries',
+            'category_name' => 'Crunchy Bites',
+            'description' => 'Golden fried potato sticks, salted and served with tomato ketchup.',
+            'price' => 50.00,
+            'prep_time' => 8,
+            'calories' => 280,
+            'ingredients' => 'Potato, Oil, Salt',
+            'allergens' => NULL,
+            'image_path' => 'fries.jpg',
+            'is_veg' => 1,
+            'is_available' => 1,
+            'daily_limit' => 100,
+            'remaining_quantity' => 100,
+            'is_high_protein' => 0,
+            'is_low_cal' => 0,
+            'rating' => 4.3
+        ],
+        [
+            'name' => 'Veg Sandwich',
+            'category_name' => 'Crunchy Bites',
+            'description' => 'Crispy grilled sandwich with stuffed green veggies, butter, and cheese.',
+            'price' => 40.00,
+            'prep_time' => 8,
+            'calories' => 220,
+            'ingredients' => 'Bread, Vegetables, Butter, Cheese',
+            'allergens' => 'Gluten, Dairy',
+            'image_path' => 'sandwich.jpg',
+            'is_veg' => 1,
+            'is_available' => 1,
+            'daily_limit' => 120,
+            'remaining_quantity' => 120,
+            'is_high_protein' => 0,
+            'is_low_cal' => 1,
+            'rating' => 4.4
+        ],
+        [
+            'name' => 'Paneer Roll',
+            'category_name' => 'Crunchy Bites',
+            'description' => 'Soft wrap stuffed with spicy sautéed paneer chunks, onions, and sauces.',
+            'price' => 60.00,
+            'prep_time' => 12,
+            'calories' => 380,
+            'ingredients' => 'Paneer, Flour, Vegetables, Spices',
+            'allergens' => 'Gluten, Dairy',
+            'image_path' => 'paneer_roll.jpg',
+            'is_veg' => 1,
+            'is_available' => 1,
+            'daily_limit' => 60,
+            'remaining_quantity' => 60,
             'is_high_protein' => 1,
             'is_low_cal' => 0,
             'rating' => 4.8
         ],
         [
-            'name' => 'Veg Grilled Sandwich',
-            'category_name' => 'Snacks',
-            'description' => 'Crispy grilled sandwich with stuffed green veggies and cheese.',
-            'price' => 45.00,
-            'prep_time' => 8,
-            'calories' => 250,
-            'ingredients' => 'Bread, Vegetables, Butter, Cheese',
-            'allergens' => 'Dairy, Gluten',
-            'image_path' => 'sandwich.jpg',
+            'name' => 'Aloo Tikki',
+            'category_name' => 'Crunchy Bites',
+            'description' => 'Fried spiced potato patties, served crispy with mint and tamarind chutneys.',
+            'price' => 25.00,
+            'prep_time' => 6,
+            'calories' => 180,
+            'ingredients' => 'Potato, Oil, Spices',
+            'allergens' => NULL,
+            'image_path' => 'aloo_tikki.jpg',
             'is_veg' => 1,
             'is_available' => 1,
-            'daily_limit' => 50,
-            'remaining_quantity' => 50,
+            'daily_limit' => 100,
+            'remaining_quantity' => 100,
             'is_high_protein' => 0,
-            'is_low_cal' => 1,
+            'is_low_cal' => 0,
+            'rating' => 4.2
+        ],
+        // 3. Hot Beverages
+        [
+            'name' => 'Classic Hot Coffee',
+            'category_name' => 'Hot Beverages',
+            'description' => 'Hot brewed coffee made with premium beans and steamed milk.',
+            'price' => 20.00,
+            'prep_time' => 5,
+            'calories' => 120,
+            'ingredients' => 'Milk, Coffee Powder, Sugar',
+            'allergens' => 'Dairy',
+            'image_path' => 'hot_coffee.jpg',
+            'is_veg' => 1,
+            'is_available' => 1,
+            'daily_limit' => 200,
+            'remaining_quantity' => 200,
+            'is_high_protein' => 0,
+            'is_low_cal' => 0,
             'rating' => 4.5
         ],
         [
-            'name' => 'Idli Sambhar',
-            'category_name' => 'Breakfast',
-            'description' => 'Steamed fluffy rice cakes served with hot lentil vegetable stew (Sambhar).',
-            'price' => 35.00,
-            'prep_time' => 5,
-            'calories' => 180,
-            'ingredients' => 'Rice, Lentils, Spices, Vegetables',
-            'allergens' => NULL,
-            'image_path' => 'idli.jpg',
-            'is_veg' => 1,
-            'is_available' => 1,
-            'daily_limit' => 60,
-            'remaining_quantity' => 60,
-            'is_high_protein' => 0,
-            'is_low_cal' => 1,
-            'rating' => 4.2
-        ],
-        [
-            'name' => 'Masala Tea',
-            'category_name' => 'Beverages',
+            'name' => 'Masala Chai',
+            'category_name' => 'Hot Beverages',
             'description' => 'Spiced milk tea brewed with cardamom, ginger, and cloves.',
             'price' => 15.00,
             'prep_time' => 5,
             'calories' => 90,
             'ingredients' => 'Milk, Tea Leaves, Ginger, Cardamom',
             'allergens' => 'Dairy',
-            'image_path' => 'tea.jpg',
+            'image_path' => 'masala_chai.jpg',
+            'is_veg' => 1,
+            'is_available' => 1,
+            'daily_limit' => 300,
+            'remaining_quantity' => 300,
+            'is_high_protein' => 0,
+            'is_low_cal' => 0,
+            'rating' => 4.9
+        ],
+        [
+            'name' => 'Hot Chocolate',
+            'category_name' => 'Hot Beverages',
+            'description' => 'Creamy steamed milk blended with rich dark chocolate syrup and cocoa powder.',
+            'price' => 35.00,
+            'prep_time' => 7,
+            'calories' => 200,
+            'ingredients' => 'Milk, Chocolate, Cocoa Powder',
+            'allergens' => 'Dairy',
+            'image_path' => 'hot_chocolate.jpg',
             'is_veg' => 1,
             'is_available' => 1,
             'daily_limit' => 100,
@@ -221,23 +350,133 @@ try {
             'is_low_cal' => 0,
             'rating' => 4.7
         ],
+        // 4. Cold Drinks
         [
-            'name' => 'Chicken Biryani',
-            'category_name' => 'Lunch',
-            'description' => 'Aromatic basmati rice cooked with succulent chicken pieces and spices.',
-            'price' => 140.00,
-            'prep_time' => 20,
-            'calories' => 650,
-            'ingredients' => 'Chicken, Rice, Oil, Spices',
-            'allergens' => NULL,
-            'image_path' => 'biryani.jpg',
-            'is_veg' => 0,
+            'name' => 'Iced Cold Coffee',
+            'category_name' => 'Cold Drinks',
+            'description' => 'Rich, creamy blended cold coffee served with vanilla ice cream scoop on top.',
+            'price' => 40.00,
+            'prep_time' => 6,
+            'calories' => 250,
+            'ingredients' => 'Milk, Coffee, Ice Cream, Sugar',
+            'allergens' => 'Dairy',
+            'image_path' => 'iced_coffee.jpg',
+            'is_veg' => 1,
             'is_available' => 1,
-            'daily_limit' => 30,
-            'remaining_quantity' => 30,
-            'is_high_protein' => 1,
+            'daily_limit' => 150,
+            'remaining_quantity' => 150,
+            'is_high_protein' => 0,
+            'is_low_cal' => 0,
+            'rating' => 4.8
+        ],
+        [
+            'name' => 'Fresh Lime Soda',
+            'category_name' => 'Cold Drinks',
+            'description' => 'Refreshing lime drink made with fresh lemon juice, soda, salt, and sugar.',
+            'price' => 25.00,
+            'prep_time' => 5,
+            'calories' => 80,
+            'ingredients' => 'Lemon, Soda, Sugar, Salt',
+            'allergens' => NULL,
+            'image_path' => 'lime_soda.jpg',
+            'is_veg' => 1,
+            'is_available' => 1,
+            'daily_limit' => 200,
+            'remaining_quantity' => 200,
+            'is_high_protein' => 0,
+            'is_low_cal' => 1,
+            'rating' => 4.4
+        ],
+        [
+            'name' => 'Cold Drink',
+            'category_name' => 'Cold Drinks',
+            'description' => 'Chilled carbonated soft drinks (Coca-Cola, Sprite, Thums Up).',
+            'price' => 20.00,
+            'prep_time' => 2,
+            'calories' => 150,
+            'ingredients' => 'Soft Drink Can',
+            'allergens' => NULL,
+            'image_path' => 'cold_drink.jpg',
+            'is_veg' => 1,
+            'is_available' => 1,
+            'daily_limit' => 250,
+            'remaining_quantity' => 250,
+            'is_high_protein' => 0,
+            'is_low_cal' => 0,
+            'rating' => 4.1
+        ],
+        [
+            'name' => 'Cold Coffee',
+            'category_name' => 'Cold Drinks',
+            'description' => 'Simple blended cold coffee made with milk, sugar, and ice.',
+            'price' => 35.00,
+            'prep_time' => 5,
+            'calories' => 220,
+            'ingredients' => 'Milk, Coffee Powder, Sugar',
+            'allergens' => 'Dairy',
+            'image_path' => 'cold_coffee.jpg',
+            'is_veg' => 1,
+            'is_available' => 1,
+            'daily_limit' => 150,
+            'remaining_quantity' => 150,
+            'is_high_protein' => 0,
+            'is_low_cal' => 0,
+            'rating' => 4.5
+        ],
+        // 5. Desserts
+        [
+            'name' => 'Chocolate Brownie',
+            'category_name' => 'Desserts',
+            'description' => 'Fudgy and rich chocolate brownie, baked fresh and loaded with chocolate chips.',
+            'price' => 60.00,
+            'prep_time' => 5,
+            'calories' => 350,
+            'ingredients' => 'Flour, Cocoa Powder, Sugar, Butter',
+            'allergens' => 'Gluten, Dairy',
+            'image_path' => 'brownie.jpg',
+            'is_veg' => 1,
+            'is_available' => 1,
+            'daily_limit' => 50,
+            'remaining_quantity' => 50,
+            'is_high_protein' => 0,
             'is_low_cal' => 0,
             'rating' => 4.9
+        ],
+        [
+            'name' => 'Ice Cream',
+            'category_name' => 'Desserts',
+            'description' => 'A single scoop of premium Vanilla, Chocolate, or Strawberry ice cream.',
+            'price' => 30.00,
+            'prep_time' => 2,
+            'calories' => 180,
+            'ingredients' => 'Milk, Cream, Sugar',
+            'allergens' => 'Dairy',
+            'image_path' => 'ice_cream.jpg',
+            'is_veg' => 1,
+            'is_available' => 1,
+            'daily_limit' => 100,
+            'remaining_quantity' => 100,
+            'is_high_protein' => 0,
+            'is_low_cal' => 0,
+            'rating' => 4.6
+        ],
+        [
+            'name' => 'Chocolate Shake',
+            'category_name' => 'Desserts',
+            'description' => 'Chilled milk blended with premium chocolate sauce and chocolate ice cream.',
+            'price' => 50.00,
+            'prep_time' => 5,
+            'calories' => 300,
+            'ingredients' => 'Milk, Chocolate Syrup, Ice Cream',
+            'allergens' => 'Dairy',
+            'image_path' => 'chocolate_shake.jpg',
+            'is_veg' => 1,
+            'is_available' => 1,
+            'daily_limit' => 80,
+            'remaining_quantity' => 80,
+            'is_high_protein' => 0,
+            'is_low_cal' => 0,
+            'rating' => 4.7
         ]
     ];
 
@@ -262,33 +501,26 @@ try {
     }
 
     // 7. Seed Menu Item Ingredients (Mappings for auto-sold-out checks)
-    // - Paneer Butter Masala needs: Cheese(Paneer) (100g), Butter (20g)
-    // - Veg Grilled Sandwich needs: Bread (2 slices), Vegetables (50g), Butter (10g), Cheese (15g)
-    // - Idli Sambhar needs: Rice (50g), Vegetables (30g)
-    // - Masala Tea needs: Milk (150ml)
-    // - Chicken Biryani needs: Rice (150g), Oil (20ml)
-    
     $ingredientsMap = [
-        'Paneer Butter Masala' => [
-            'Cheese' => 100.00,
-            'Butter' => 20.00
+        'Cheese Maggi' => [
+            'Cheese' => 20.00
         ],
-        'Veg Grilled Sandwich' => [
+        'Veg Sandwich' => [
             'Bread' => 2.00,
-            'Vegetables' => 50.00,
+            'Vegetables' => 30.00,
             'Butter' => 10.00,
             'Cheese' => 15.00
         ],
-        'Idli Sambhar' => [
-            'Rice' => 50.00,
-            'Vegetables' => 30.00
+        'Masala Chai' => [
+            'Milk' => 100.00
         ],
-        'Masala Tea' => [
+        'Classic Hot Coffee' => [
             'Milk' => 150.00
         ],
-        'Chicken Biryani' => [
-            'Rice' => 150.00,
-            'Oil' => 20.00
+        'Paneer Roll' => [
+            'Cheese' => 50.00,
+            'Vegetables' => 20.00,
+            'Butter' => 10.00
         ]
     ];
 
@@ -307,9 +539,9 @@ try {
 
     // 8. Seed some initial reviews
     $reviews = [
-        ['AIML24015', 'Veg Grilled Sandwich', 5, 'Absolutely delicious! The cheese was melted perfectly.'],
-        ['CS24089', 'Masala Tea', 4, 'Very refreshing, ginger taste is nice.'],
-        ['FAC102', 'Paneer Butter Masala', 5, 'Authentic taste. Highly recommended.']
+        ['AIML24015', 'Veg Sandwich', 5, 'Absolutely delicious! The cheese was melted perfectly.'],
+        ['CS24089', 'Masala Chai', 5, 'Very refreshing, ginger taste is nice.'],
+        ['FAC102', 'Cheese Maggi', 5, 'Best cheese Maggi on campus! Extremely rich and cheesy.']
     ];
 
     // Get user IDs

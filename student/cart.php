@@ -20,7 +20,7 @@ try {
     $userWallet = 0.00;
 }
 
-// 1. Logic to calculate dynamic 15-minute pickup slots
+// 1. Logic to calculate dynamic 15-minute pickup slots (Bounded 9:00 AM to 4:30 PM)
 $maxOrders = (int)getSystemSetting($pdo, 'max_orders_per_slot', DEFAULT_MAX_ORDERS_PER_SLOT);
 $interval = (int)getSystemSetting($pdo, 'pickup_interval_mins', DEFAULT_SLOT_INTERVAL_MINS);
 $buffer = (int)getSystemSetting($pdo, 'prep_buffer_mins', DEFAULT_PREP_BUFFER_MINS);
@@ -39,26 +39,48 @@ if ($remainder > 0) {
 }
 $start->setTime((int)$start->format('H'), (int)$start->format('i'), 0);
 
+// Align start to 9:00 AM if it is currently earlier
+$nineAM = clone $now;
+$nineAM->setTime(9, 0, 0);
+if ($start < $nineAM) {
+    $start = $nineAM;
+}
+
+$maxSlots = 16;
+$slotsGenerated = 0;
+$slotIndex = 0;
+
 try {
     $stmtCheck = $pdo->prepare("SELECT COUNT(*) AS count FROM orders WHERE pickup_time = ? AND status != 'cancelled'");
-    for ($i = 0; $i < 16; $i++) {
+    // Look ahead up to 96 intervals (24 hours) to find valid slots
+    while ($slotsGenerated < $maxSlots && $slotIndex < 96) {
         $slotTime = clone $start;
-        $slotTime->modify("+" . ($i * $interval) . " minutes");
-        
+        $slotTime->modify("+" . ($slotIndex * $interval) . " minutes");
+        $slotIndex++;
+
+        $timeString = $slotTime->format('H:i');
+        // Slots allowed only between 09:00 and 16:30
+        if ($timeString < '09:00' || $timeString > '16:30') {
+            continue; 
+        }
+
         $slotVal = $slotTime->format('Y-m-d H:i:s');
-        $slotDisplay = $slotTime->format('h:i A');
         
+        // Show date if it is tomorrow
+        $isTomorrow = $slotTime->format('Y-m-d') !== $now->format('Y-m-d');
+        $slotDisplay = ($isTomorrow ? 'Tomorrow ' : '') . $slotTime->format('h:i A');
+
         $stmtCheck->execute([$slotVal]);
         $count = $stmtCheck->fetch()['count'];
-        
         $isFull = $count >= $maxOrders;
-        
+
         $slots[] = [
             'value' => $slotVal,
             'display' => $slotDisplay,
             'is_full' => $isFull,
             'orders' => $count
         ];
+        $slotsGenerated++;
     }
 } catch (PDOException $e) {
     error_log("Error generating slots: " . $e->getMessage());
@@ -67,13 +89,13 @@ try {
 
 <?php require_once __DIR__ . '/../includes/navbar.php'; ?>
 
-<div class="container px-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
+<div class="container yg-container my-5">
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
         <div>
             <h2 class="text-primary mb-0">Shopping Cart</h2>
             <p class="text-secondary small mb-0">Review items, schedule collection, and verify payment</p>
         </div>
-        <a href="browse.php" class="btn btn-outline-primary btn-sm"><i class="bi bi-arrow-left me-1"></i>Back to Menu</a>
+        <a href="browse.php" class="yg-btn yg-btn-outline" style="padding: 8px 16px; font-size: 14px;"><i class="bi bi-arrow-left me-1"></i>Back to Menu</a>
     </div>
 
     <div class="row g-4 mb-5">
@@ -89,15 +111,15 @@ try {
 
         <!-- Checkout Summary Column -->
         <div class="col-lg-4 d-none" id="billing-summary-card">
-            <div class="card-glass p-4 sticky-top" style="top: 100px;">
+            <div class="card-glass p-4 sticky-top" style="top: 100px; border-radius: var(--border-radius-lg);">
                 <h5 class="fw-bold text-primary mb-3">Order Checkout</h5>
                 
                 <!-- Coupon Code Section -->
                 <div class="mb-4">
                     <label class="form-label text-secondary small fw-bold">Promo Coupon</label>
                     <div class="input-group">
-                        <input type="text" class="form-control form-glass-input" id="coupon-code" placeholder="WELCOME10">
-                        <button class="btn btn-primary" id="coupon-btn" type="button">Apply</button>
+                        <input type="text" class="yg-input form-glass-input" id="coupon-code" placeholder="WELCOME10" style="border-radius: 12px 0 0 12px; padding: 10px 14px;">
+                        <button class="yg-btn yg-btn-primary" id="coupon-btn" type="button" style="border-radius: 0 12px 12px 0; padding: 12px 20px;">Apply</button>
                     </div>
                 </div>
 
@@ -108,7 +130,7 @@ try {
 
                     <div class="mb-3">
                         <label for="pickup-time" class="form-label text-secondary small fw-bold">Select Pickup Time Slot</label>
-                        <select class="form-select form-glass-input" id="pickup-time" name="pickup_time" required>
+                        <select class="yg-input form-glass-input" id="pickup-time" name="pickup_time" required style="padding: 12px 16px; border-radius: 12px;">
                             <?php foreach ($slots as $idx => $s): ?>
                                 <option value="<?php echo $s['value']; ?>" <?php echo $s['is_full'] ? 'disabled' : ''; ?> <?php echo $idx === 0 ? 'selected' : ''; ?>>
                                     <?php echo $s['display']; ?> <?php echo $s['is_full'] ? '(Slot Full)' : ''; ?>
@@ -121,23 +143,23 @@ try {
                     <div class="mb-4">
                         <label class="form-label text-secondary small fw-bold">Payment Option</label>
                         <div class="d-flex flex-column gap-2">
-                            <div class="form-check">
-                                <input class="form-check-input" type="radio" name="payment_method" id="pay-wallet" value="wallet" checked onclick="togglePayment(this.value)">
-                                <label class="form-check-label text-secondary small" for="pay-wallet">
+                            <div class="form-check p-3 rounded border d-flex align-items-center gap-2" style="background: var(--bg-secondary); border-color: var(--border-color) !important; border-radius: 12px !important;">
+                                <input class="form-check-input ms-0" type="radio" name="payment_method" id="pay-wallet" value="wallet" checked onclick="togglePayment(this.value)">
+                                <label class="form-check-label text-secondary small ms-2 fw-semibold" for="pay-wallet">
                                     College Wallet (Balance: ₹<?php echo number_format($userWallet, 2); ?>)
                                 </label>
                             </div>
-                            <div class="form-check">
-                                <input class="form-check-input" type="radio" name="payment_method" id="pay-upi" value="upi" onclick="togglePayment(this.value)">
-                                <label class="form-check-label text-secondary small" for="pay-upi">UPI Payment</label>
+                            <div class="form-check p-3 rounded border d-flex align-items-center gap-2" style="background: var(--bg-secondary); border-color: var(--border-color) !important; border-radius: 12px !important;">
+                                <input class="form-check-input ms-0" type="radio" name="payment_method" id="pay-upi" value="upi" onclick="togglePayment(this.value)">
+                                <label class="form-check-label text-secondary small ms-2 fw-semibold" for="pay-upi">UPI Payment</label>
                             </div>
-                            <div class="form-check">
-                                <input class="form-check-input" type="radio" name="payment_method" id="pay-card" value="card" onclick="togglePayment(this.value)">
-                                <label class="form-check-label text-secondary small" for="pay-card">Credit / Debit Card</label>
+                            <div class="form-check p-3 rounded border d-flex align-items-center gap-2" style="background: var(--bg-secondary); border-color: var(--border-color) !important; border-radius: 12px !important;">
+                                <input class="form-check-input ms-0" type="radio" name="payment_method" id="pay-card" value="card" onclick="togglePayment(this.value)">
+                                <label class="form-check-label text-secondary small ms-2 fw-semibold" for="pay-card">Credit / Debit Card</label>
                             </div>
-                            <div class="form-check">
-                                <input class="form-check-input" type="radio" name="payment_method" id="pay-cash" value="cash" onclick="togglePayment(this.value)">
-                                <label class="form-check-label text-secondary small" for="pay-cash">Cash on Collection</label>
+                            <div class="form-check p-3 rounded border d-flex align-items-center gap-2" style="background: var(--bg-secondary); border-color: var(--border-color) !important; border-radius: 12px !important;">
+                                <input class="form-check-input ms-0" type="radio" name="payment_method" id="pay-cash" value="cash" onclick="togglePayment(this.value)">
+                                <label class="form-check-label text-secondary small ms-2 fw-semibold" for="pay-cash">Cash on Collection</label>
                             </div>
                         </div>
                     </div>
@@ -166,7 +188,7 @@ try {
                         <i class="bi bi-wallet2 me-1"></i> Insufficient wallet balance. Please pick another payment method or add funds.
                     </div>
 
-                    <button type="submit" class="btn btn-primary w-100 py-2.5" id="place-order-btn">Confirm Order</button>
+                    <button type="submit" class="yg-btn yg-btn-primary w-100 justify-content-center py-3" id="place-order-btn" style="border-radius: 12px; font-size: 16px;">Confirm Order</button>
                 </form>
             </div>
         </div>

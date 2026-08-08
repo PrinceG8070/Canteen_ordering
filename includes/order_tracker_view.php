@@ -159,60 +159,60 @@ try {
                     </span>
                 </div>
 
-                <!-- Status Progress Nodes -->
-                <div class="d-flex justify-content-between align-items-center position-relative my-4 px-2" style="z-index: 1;">
+                <!-- Status Progress Nodes (Phase 8 Redesign) -->
+                <div class="yg-timeline-container d-flex justify-content-between align-items-center position-relative my-4 px-2" style="z-index: 1;">
                     <!-- Line connector background -->
-                    <div class="position-absolute top-50 start-0 w-100 bg-secondary-subtle" style="height: 4px; transform: translateY(-50%); z-index: -1;"></div>
+                    <div class="yg-timeline-line-bg"></div>
                     <!-- Line connector active progress bar -->
-                    <div id="progress-bar-line" class="position-absolute top-50 start-0 bg-primary" style="height: 4px; transform: translateY(-50%); z-index: -1; transition: width 0.5s ease; width: 0%;"></div>
+                    <div id="progress-bar-line" class="yg-timeline-line-active" style="width: 0%;"></div>
 
                     <!-- Step Placed -->
-                    <div class="text-center" id="step-placed">
-                        <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center mx-auto shadow-sm" style="width: 40px; height: 40px;">
+                    <div class="text-center yg-timeline-step active" id="step-placed">
+                        <div class="yg-timeline-node active">
                             <i class="bi bi-file-earmark-check"></i>
                         </div>
-                        <span class="small fw-bold d-block mt-2">Ordered</span>
+                        <span class="yg-timeline-label d-block">Ordered</span>
                     </div>
                     <!-- Step Accepted -->
-                    <div class="text-center" id="step-accepted">
-                        <div class="rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center mx-auto shadow-sm" style="width: 40px; height: 40px;" id="node-accepted">
+                    <div class="text-center yg-timeline-step" id="step-accepted">
+                        <div class="yg-timeline-node" id="node-accepted">
                             <i class="bi bi-check-lg"></i>
                         </div>
-                        <span class="small fw-bold d-block mt-2">Accepted</span>
+                        <span class="yg-timeline-label d-block">Accepted</span>
                     </div>
                     <!-- Step Preparing -->
-                    <div class="text-center" id="step-preparing">
-                        <div class="rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center mx-auto shadow-sm" style="width: 40px; height: 40px;" id="node-preparing">
+                    <div class="text-center yg-timeline-step" id="step-preparing">
+                        <div class="yg-timeline-node" id="node-preparing">
                             <i class="bi bi-fire"></i>
                         </div>
-                        <span class="small fw-bold d-block mt-2">Preparing</span>
+                        <span class="yg-timeline-label d-block">Preparing</span>
                     </div>
                     <!-- Step Ready -->
-                    <div class="text-center" id="step-ready">
-                        <div class="rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center mx-auto shadow-sm" style="width: 40px; height: 40px;" id="node-ready">
+                    <div class="text-center yg-timeline-step" id="step-ready">
+                        <div class="yg-timeline-node" id="node-ready">
                             <i class="bi bi-gift"></i>
                         </div>
-                        <span class="small fw-bold d-block mt-2">Ready</span>
+                        <span class="yg-timeline-label d-block">Ready</span>
                     </div>
                     <!-- Step Collected -->
-                    <div class="text-center" id="step-collected">
-                        <div class="rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center mx-auto shadow-sm" style="width: 40px; height: 40px;" id="node-collected">
+                    <div class="text-center yg-timeline-step" id="step-collected">
+                        <div class="yg-timeline-node" id="node-collected">
                             <i class="bi bi-bag-check"></i>
                         </div>
-                        <span class="small fw-bold d-block mt-2">Collected</span>
+                        <span class="yg-timeline-label d-block">Collected</span>
                     </div>
                 </div>
 
                 <?php if ($order['status'] === 'cancelled'): ?>
-                    <div class="alert alert-danger mt-4 border border-danger rounded-3">
-                        <h6 class="fw-bold mb-1"><i class="bi bi-x-circle-fill me-2"></i>Order Cancelled</h6>
-                        <span class="small">Reason: <?php echo sanitize($order['cancellation_reason']); ?></span>
+                    <div class="alert alert-danger mt-4 border border-danger rounded-3" style="background: rgba(239, 68, 68, 0.1); border-color: rgba(239, 68, 68, 0.2) !important;">
+                        <h6 class="fw-bold mb-1" style="color: #EF4444 !important;"><i class="bi bi-x-circle-fill me-2"></i>Order Cancelled</h6>
+                        <span class="small text-secondary">Reason: <?php echo sanitize($order['cancellation_reason']); ?></span>
                     </div>
                 <?php endif; ?>
             </div>
 
             <!-- Order Details summary -->
-            <div class="card-glass p-4">
+            <div class="card-glass p-4" style="border-radius: var(--border-radius-lg);">
                 <h5 class="fw-bold text-primary mb-3"><i class="bi bi-receipt me-2"></i>Order Summary</h5>
                 <div class="mb-3">
                     <?php foreach ($orderItems as $item): ?>
@@ -233,25 +233,25 @@ try {
                 </div>
                 
                 <div class="small text-secondary mb-3">
-                    <div>Payment Method: <strong><?php echo strtoupper($order['payment_method']); ?></strong></div>
-                    <div>Payment Status: <strong><?php echo ucfirst($order['payment_status']); ?></strong></div>
+                    <div>Payment Method: <strong class="text-primary"><?php echo strtoupper($order['payment_method']); ?></strong></div>
+                    <div>Payment Status: <strong class="text-success"><?php echo ucfirst($order['payment_status']); ?></strong></div>
                 </div>
 
                 <!-- Cancel Order section -->
                 <?php if ($order['status'] === 'placed'): ?>
                     <div class="border-top pt-3 text-center">
-                        <button class="btn btn-outline-danger w-100" data-bs-toggle="collapse" data-bs-target="#cancelCollapse">
+                        <button class="yg-btn yg-btn-outline w-100 justify-content-center" data-bs-toggle="collapse" data-bs-target="#cancelCollapse">
                             Cancel Order (Allowed before preparation starts)
                         </button>
                         
                         <div class="collapse mt-3" id="cancelCollapse">
-                            <form action="" method="POST" class="card card-body form-glass-input text-start">
+                            <form action="" method="POST" class="card card-body form-glass-input text-start p-3" style="border-radius: 12px; border: 1px solid var(--border-glass);">
                                 <input type="hidden" name="csrf_token" value="<?php echo getCSRFToken(); ?>">
                                 <div class="mb-3">
-                                    <label class="form-label text-secondary small">Reason for Cancellation</label>
-                                    <input type="text" class="form-control form-glass-input" name="cancel_reason" required placeholder="Change of mind, wrong slot, etc.">
+                                    <label class="form-label text-secondary small fw-bold">Reason for Cancellation</label>
+                                    <input type="text" class="yg-input form-glass-input" name="cancel_reason" required placeholder="Change of mind, wrong slot, etc." style="border-radius: 8px;">
                                 </div>
-                                <button type="submit" name="cancel_order" class="btn btn-danger w-100">Confirm Cancellation</button>
+                                <button type="submit" name="cancel_order" class="yg-btn yg-btn-danger w-100 justify-content-center py-2" style="border-radius: 8px;">Confirm Cancellation</button>
                             </form>
                         </div>
                     </div>
@@ -261,23 +261,23 @@ try {
 
         <!-- 2. Digital Token Column -->
         <div class="col-md-4">
-            <div class="card-glass p-4 text-center sticky-top" style="top: 100px;">
+            <div class="card-glass p-4 text-center sticky-top" style="top: 100px; border-radius: var(--border-radius-lg);">
                 <div class="border-bottom pb-3 mb-3">
-                    <span class="text-secondary small fw-bold uppercase">Digital Receipt Token</span>
-                    <h1 class="display-3 fw-bold text-primary my-2" id="token-display"><?php echo $order['token_number']; ?></h1>
-                    <span class="badge bg-secondary-subtle text-secondary-emphasis">Pickup at <?php echo date('h:i A', strtotime($order['pickup_time'])); ?></span>
+                    <span class="text-secondary small fw-bold" style="text-transform: uppercase; letter-spacing: 0.05em;">Digital Receipt Token</span>
+                    <h1 class="display-3 fw-bold text-primary my-2" id="token-display" style="font-family: var(--font-heading);"><?php echo $order['token_number']; ?></h1>
+                    <span class="badge bg-secondary-subtle text-secondary-emphasis" style="padding: 6px 12px; border-radius: 20px;">Pickup at <?php echo date('h:i A', strtotime($order['pickup_time'])); ?></span>
                 </div>
 
                 <!-- QR Code Rendering -->
-                <div class="p-3 bg-white rounded shadow-sm d-inline-block mb-3">
+                <div class="p-3 bg-white rounded shadow-sm d-inline-block mb-3" style="border: 1px solid var(--border-color); border-radius: 16px !important;">
                     <img src="<?php echo $qrSvgURI; ?>" alt="Verification QR Code" style="width: 180px; height: 180px;">
                 </div>
                 <p class="small text-muted mb-4">Show this QR code at the counter to verify payment and collect your food.</p>
 
                 <!-- Dynamic Estimated Wait time -->
-                <div class="bg-primary-light p-3 rounded text-primary fw-bold text-center">
-                    <div class="small uppercase font-weight-normal text-secondary mb-1">Est. Waiting Time</div>
-                    <div class="fs-4" id="wait-time-display"><?php echo $estWaitTime; ?> Minutes</div>
+                <div class="p-3 rounded text-white text-center" style="background: linear-gradient(135deg, var(--color-warm-yellow) 0%, var(--color-warm-orange) 100%); box-shadow: 0 4px 15px rgba(255, 152, 0, 0.25); border-radius: 16px !important;">
+                    <div class="small text-white-50 mb-1" style="font-family: var(--font-body); font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em;">Est. Waiting Time</div>
+                    <div class="fs-4 fw-bold" id="wait-time-display" style="font-family: var(--font-heading);"><?php echo $estWaitTime; ?> Minutes</div>
                 </div>
             </div>
         </div>
@@ -286,7 +286,7 @@ try {
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    // Dynamic wizard state mapping function
+    // Dynamic wizard state mapping function (Phase 8 Redesign)
     function updateTrackerUI(status) {
         const pLine = document.getElementById('progress-bar-line');
         const nodeAccepted = document.getElementById('node-accepted');
@@ -294,32 +294,49 @@ document.addEventListener('DOMContentLoaded', function() {
         const nodeReady = document.getElementById('node-ready');
         const nodeCollected = document.getElementById('node-collected');
 
-        // Reset all secondary nodes
+        const stepAccepted = document.getElementById('step-accepted');
+        const stepPreparing = document.getElementById('step-preparing');
+        const stepReady = document.getElementById('step-ready');
+        const stepCollected = document.getElementById('step-collected');
+
+        // Reset all nodes
         [nodeAccepted, nodePreparing, nodeReady, nodeCollected].forEach(node => {
-            node.classList.remove('bg-primary');
-            node.classList.add('bg-secondary');
+            node.classList.remove('active');
+        });
+        [stepAccepted, stepPreparing, stepReady, stepCollected].forEach(step => {
+            step.classList.remove('active');
         });
 
         if (status === 'placed') {
             pLine.style.width = '0%';
         } else if (status === 'accepted') {
             pLine.style.width = '25%';
-            nodeAccepted.className = nodeAccepted.className.replace('bg-secondary', 'bg-primary');
+            nodeAccepted.classList.add('active');
+            stepAccepted.classList.add('active');
         } else if (status === 'preparing') {
             pLine.style.width = '50%';
-            nodeAccepted.className = nodeAccepted.className.replace('bg-secondary', 'bg-primary');
-            nodePreparing.className = nodePreparing.className.replace('bg-secondary', 'bg-primary');
+            nodeAccepted.classList.add('active');
+            stepAccepted.classList.add('active');
+            nodePreparing.classList.add('active');
+            stepPreparing.classList.add('active');
         } else if (status === 'ready') {
             pLine.style.width = '75%';
-            nodeAccepted.className = nodeAccepted.className.replace('bg-secondary', 'bg-primary');
-            nodePreparing.className = nodePreparing.className.replace('bg-secondary', 'bg-primary');
-            nodeReady.className = nodeReady.className.replace('bg-secondary', 'bg-primary');
+            nodeAccepted.classList.add('active');
+            stepAccepted.classList.add('active');
+            nodePreparing.classList.add('active');
+            stepPreparing.classList.add('active');
+            nodeReady.classList.add('active');
+            stepReady.classList.add('active');
         } else if (status === 'collected') {
             pLine.style.width = '100%';
-            nodeAccepted.className = nodeAccepted.className.replace('bg-secondary', 'bg-primary');
-            nodePreparing.className = nodePreparing.className.replace('bg-secondary', 'bg-primary');
-            nodeReady.className = nodeReady.className.replace('bg-secondary', 'bg-primary');
-            nodeCollected.className = nodeCollected.className.replace('bg-secondary', 'bg-primary');
+            nodeAccepted.classList.add('active');
+            stepAccepted.classList.add('active');
+            nodePreparing.classList.add('active');
+            stepPreparing.classList.add('active');
+            nodeReady.classList.add('active');
+            stepReady.classList.add('active');
+            nodeCollected.classList.add('active');
+            stepCollected.classList.add('active');
         }
     }
 

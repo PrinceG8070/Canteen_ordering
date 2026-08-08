@@ -49,8 +49,8 @@ function renderFoodCard($item, $cartQty, $isSoldOut) {
         </div>' : '';
 
     $qtyControls = '
-        <button class="btn-add-to-cart-gradient" onclick="buyNow(' . $itemId . ')" ' . ($isSoldOut ? 'disabled' : '') . '>
-            Buy
+        <button class="btn-add-to-cart-gradient" onclick="buyNow(' . $itemId . ')" ' . ($isSoldOut ? 'disabled' : '') . ' aria-label="Add to cart">
+            <i class="bi bi-cart-plus"></i>
         </button>';
 
     return '
@@ -60,7 +60,7 @@ function renderFoodCard($item, $cartQty, $isSoldOut) {
         </button>
 
         <div class="food-card-img-container">
-            <img src="' . $baseUrl . 'uploads/' . $imgPath . '" alt="' . $name . '" class="food-card-img" onload="this.classList.add(\'loaded\')" loading="lazy" onerror="this.onerror=null; this.src=\'https://images.unsplash.com/photo-1498837167922-ddd27525d352?auto=format&fit=crop&w=400&h=300&q=80\';">
+            <img src="' . getProductImageUrl($imgPath) . '" alt="' . $name . '" class="food-card-img" onload="this.classList.add(\'loaded\')" loading="lazy">
             ' . $soldOutOverlay . '
         </div>
 
@@ -118,7 +118,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['toggle_favorite'])) {
 // 2. Fetch filters and construct query
 $search = trim($_GET['search'] ?? '');
 $category_filter = (int)($_GET['category'] ?? 0);
-$is_veg_filter = isset($_GET['veg_only']) ? 1 : 0;
+$is_veg_filter = (isset($_GET['veg_only']) || isset($_GET['veg'])) ? 1 : 0;
+$veg_only = $is_veg_filter;
 $max_price = (float)($_GET['max_price'] ?? 0);
 $high_protein = isset($_GET['high_protein']) ? 1 : 0;
 $low_cal = isset($_GET['low_cal']) ? 1 : 0;
@@ -255,6 +256,11 @@ try {
     
     // Fetch categories for search filter dropdown
     $categories = $pdo->query("SELECT * FROM categories ORDER BY name ASC")->fetchAll();
+
+    // Fetch system notifications/announcements (global + targeted) to prevent TypeError
+    $annStmt = $pdo->prepare("SELECT * FROM notifications WHERE (user_id IS NULL OR user_id = ?) ORDER BY created_at DESC LIMIT 10");
+    $annStmt->execute([$userId]);
+    $announcements = $annStmt->fetchAll();
 } catch (PDOException $e) {
     die("DB error: " . $e->getMessage());
 }
@@ -282,7 +288,9 @@ if (isset($_GET['ajax']) && $_GET['ajax'] == 1) {
 
 <?php require_once __DIR__ . '/../includes/navbar.php'; ?>
 
-<div class="menu-page-container pt-4">
+<div class="dominos-layout">
+<!-- ═══════════ LEFT: MENU CONTENT ═══════════ -->
+<div class="dominos-menu-col">
     <!-- Header banner noting priority boost if user is teacher -->
     <?php if ($_SESSION['user_role'] === 'teacher'): ?>
         <div class="alert alert-info border border-info rounded-3 mb-4 d-flex align-items-center gap-3" style="background: rgba(99, 102, 241, 0.1); border-color: rgba(99, 102, 241, 0.2);">
@@ -294,34 +302,29 @@ if (isset($_GET['ajax']) && $_GET['ajax'] == 1) {
         </div>
     <?php endif; ?>
 
-    <div class="row g-3 align-items-center justify-content-between mb-4 header-row px-0">
-        <div class="col-12 col-md-8 text-start">
-            <h1 class="menu-page-title mb-1">Browse Menu</h1>
-            <p class="text-secondary small mb-0">Select and pre-schedule food items for direct counter pickup</p>
-        </div>
-        <div class="col-12 col-md-4 d-flex justify-content-md-end justify-content-start">
-            <a href="cart.php" class="btn btn-add-to-cart-gradient d-flex align-items-center justify-content-center gap-2 w-100 w-md-auto" style="padding: 0 24px; height: 52px; border-radius: 12px;">
-                <i class="bi bi-cart3"></i> View Cart
-            </a>
+    <div class="yg-browse-header mb-4">
+        <div>
+            <h1 class="yg-page-title mb-1">Browse Menu</h1>
+            <p class="yg-page-subtitle">Select and pre-schedule food items for direct counter pickup</p>
         </div>
     </div>
 
-    <!-- Search & Filters Row (Phase 1 & Phase 3 Redesign) -->
-    <div class="card-glass p-3 mb-4">
+    <!-- Search & Filters Row (Phase 4 Light Theme) -->
+    <div class="yg-filter-bar mb-4">
         <form action="browse.php" method="GET" id="filter-form" class="w-100">
             <!-- Desktop one-row layout container -->
             <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 filter-bar-row">
                 <!-- 1. Search Box -->
                 <div class="flex-grow-1 min-w-200" style="flex: 2;">
-                    <div class="input-group" style="height: 52px; border-radius: 12px; overflow: hidden; border: 1px solid rgba(255,255,255,0.08); background-color: #151B2D;">
-                        <span class="input-group-text bg-transparent border-0 text-secondary" style="padding-left: 16px;"><i class="bi bi-search"></i></span>
-                        <input type="text" class="form-control bg-transparent border-0 text-white" id="search-input" name="search" value="<?php echo sanitize($search); ?>" placeholder="Search name or ingredients..." style="height: 50px;">
+                    <div class="yg-search-input-wrap">
+                        <span class="yg-search-icon"><i class="bi bi-search"></i></span>
+                        <input type="text" class="yg-search-input" id="search-input" name="search" value="<?php echo sanitize($search); ?>" placeholder="Search name or ingredients...">
                     </div>
                 </div>
 
                 <!-- 2. Category Dropdown -->
                 <div class="min-w-130" style="flex: 1;">
-                    <select class="form-select" id="cat-select" name="category" style="height: 52px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.08); background-color: #151B2D; color: #FFFFFF;">
+                    <select class="yg-filter-select" id="cat-select" name="category">
                         <option value="0">Category</option>
                         <?php foreach ($categories as $cat): ?>
                             <option value="<?php echo $cat['id']; ?>" <?php echo $category_filter === (int)$cat['id'] ? 'selected' : ''; ?>>
@@ -333,7 +336,7 @@ if (isset($_GET['ajax']) && $_GET['ajax'] == 1) {
 
                 <!-- 3. Budget Dropdown -->
                 <div class="min-w-120" style="flex: 1;">
-                    <select class="form-select" id="price-select" name="max_price" style="height: 52px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.08); background-color: #151B2D; color: #FFFFFF;">
+                    <select class="yg-filter-select" id="price-select" name="max_price">
                         <option value="0">Budget</option>
                         <option value="50" <?php echo $max_price === 50.0 ? 'selected' : ''; ?>>Under ₹50</option>
                         <option value="100" <?php echo $max_price === 100.0 ? 'selected' : ''; ?>>Under ₹100</option>
@@ -345,7 +348,7 @@ if (isset($_GET['ajax']) && $_GET['ajax'] == 1) {
 
                 <!-- 4. Sort Dropdown -->
                 <div class="min-w-130" style="flex: 1;">
-                    <select class="form-select" id="sort-select" name="sort" style="height: 52px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.08); background-color: #151B2D; color: #FFFFFF;">
+                    <select class="yg-filter-select" id="sort-select" name="sort">
                         <option value="name" <?php echo $sort_filter === 'name' ? 'selected' : ''; ?>>Sort: A-Z</option>
                         <option value="price_low" <?php echo $sort_filter === 'price_low' ? 'selected' : ''; ?>>Price: Low-High</option>
                         <option value="price_high" <?php echo $sort_filter === 'price_high' ? 'selected' : ''; ?>>Price: High-Low</option>
@@ -354,40 +357,40 @@ if (isset($_GET['ajax']) && $_GET['ajax'] == 1) {
                     </select>
                 </div>
 
-                <!-- 5. Veg Checkbox (Styled as a premium check-button) -->
+                <!-- 5. Veg Only Checkbox -->
                 <div>
                     <input type="checkbox" class="btn-check" id="veg-switch" name="veg_only" value="1" <?php echo $is_veg_filter ? 'checked' : ''; ?>>
-                    <label class="btn btn-outline-success d-flex align-items-center justify-content-center gap-1" for="veg-switch" style="height: 52px; border-radius: 12px; min-width: 80px; border: 1px solid rgba(255,255,255,0.08); background-color: #151B2D; color: #FFFFFF;">
-                        <i class="bi bi-leaf"></i> Veg
+                    <label class="yg-filter-chip" for="veg-switch">
+                        <i class="bi bi-flower1"></i> Veg
                     </label>
                 </div>
 
                 <!-- 6. High Protein Checkbox -->
                 <div>
                     <input type="checkbox" class="btn-check" id="protein-switch" name="high_protein" value="1" <?php echo $high_protein ? 'checked' : ''; ?>>
-                    <label class="btn btn-outline-info d-flex align-items-center justify-content-center gap-1" for="protein-switch" style="height: 52px; border-radius: 12px; min-width: 90px; border: 1px solid rgba(255,255,255,0.08); background-color: #151B2D; color: #FFFFFF;">
-                        <i class="bi bi-egg-fried"></i> Protein
+                    <label class="yg-filter-chip" for="protein-switch">
+                        <i class="bi bi-lightning-charge"></i> Protein
                     </label>
                 </div>
 
                 <!-- 7. Low Calories Checkbox -->
                 <div>
                     <input type="checkbox" class="btn-check" id="lowcal-switch" name="low_cal" value="1" <?php echo $low_cal ? 'checked' : ''; ?>>
-                    <label class="btn btn-outline-warning d-flex align-items-center justify-content-center gap-1" for="lowcal-switch" style="height: 52px; border-radius: 12px; min-width: 80px; border: 1px solid rgba(255,255,255,0.08); background-color: #151B2D; color: #FFFFFF;">
-                        <i class="bi bi-fire"></i> Cal
+                    <label class="yg-filter-chip" for="lowcal-switch">
+                        <i class="bi bi-fire"></i> Low Cal
                     </label>
                 </div>
 
                 <!-- 8. Apply Action -->
                 <div class="min-w-80">
-                    <button type="submit" class="btn btn-primary w-100 d-flex align-items-center justify-content-center fw-bold" style="height: 52px; border-radius: 12px; background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%); border: none;">
+                    <button type="submit" class="yg-filter-apply">
                         Apply
                     </button>
                 </div>
 
                 <!-- 9. Reset Action -->
                 <div>
-                    <a href="browse.php" class="btn btn-secondary d-flex align-items-center justify-content-center" style="width: 52px; height: 52px; border-radius: 12px; background-color: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.08); color: #FFFFFF;" title="Reset Filters">
+                    <a href="browse.php" class="yg-filter-reset" title="Reset Filters">
                         <i class="bi bi-arrow-counterclockwise"></i>
                     </a>
                 </div>
@@ -437,16 +440,24 @@ if (isset($_GET['ajax']) && $_GET['ajax'] == 1) {
         </nav>
     <?php endif; ?>
 
-    <!-- Phase 15 Recommended Sections -->
-    <div class="recommended-sections-wrapper border-top border-secondary border-opacity-10 mt-5 pt-4">
-        
+    <!-- Phase 4: Category Sections -->
+    <div class="yg-category-sections mt-5">
+
         <!-- Section 1: Popular Today -->
         <?php if (count($popularToday) > 0): ?>
-            <div class="recommended-section">
-                <h3 class="recommended-section-title"><i class="bi bi-fire text-danger"></i> Popular Today</h3>
+            <div class="yg-category-section">
+                <div class="yg-category-header">
+                    <span class="yg-category-badge yg-badge-fire">
+                        <i class="bi bi-fire"></i> Trending
+                    </span>
+                    <div>
+                        <h2 class="yg-category-title">Popular Today</h2>
+                        <p class="yg-category-desc">Today's most ordered crowd-pleasers</p>
+                    </div>
+                </div>
                 <div class="horizontal-scroll-container">
                     <?php foreach ($popularToday as $item): ?>
-                        <?php 
+                        <?php
                         $isSoldOut = !$item['is_available'];
                         $cartQty = $_SESSION['cart'][$item['id']] ?? 0;
                         echo renderFoodCard($item, $cartQty, $isSoldOut);
@@ -458,11 +469,19 @@ if (isset($_GET['ajax']) && $_GET['ajax'] == 1) {
 
         <!-- Section 2: High Protein -->
         <?php if (count($highProteinItems) > 0): ?>
-            <div class="recommended-section">
-                <h3 class="recommended-section-title"><i class="bi bi-egg text-warning"></i> High Protein Choices</h3>
+            <div class="yg-category-section">
+                <div class="yg-category-header">
+                    <span class="yg-category-badge yg-badge-protein">
+                        <i class="bi bi-lightning-charge-fill"></i> High Protein
+                    </span>
+                    <div>
+                        <h2 class="yg-category-title">Power Picks</h2>
+                        <p class="yg-category-desc">Fuel your day with high-protein options</p>
+                    </div>
+                </div>
                 <div class="horizontal-scroll-container">
                     <?php foreach ($highProteinItems as $item): ?>
-                        <?php 
+                        <?php
                         $isSoldOut = !$item['is_available'];
                         $cartQty = $_SESSION['cart'][$item['id']] ?? 0;
                         echo renderFoodCard($item, $cartQty, $isSoldOut);
@@ -473,12 +492,20 @@ if (isset($_GET['ajax']) && $_GET['ajax'] == 1) {
         <?php endif; ?>
 
         <!-- Section 3: Healthy Choices (Low Cal) -->
-        <?php if (count($healthyChoices) > 0): ?>
-            <div class="recommended-section">
-                <h3 class="recommended-section-title"><i class="bi bi-heart-pulse-fill text-success"></i> Healthy & Low Calories</h3>
+        <?php if (count($lowCalItems) > 0): ?>
+            <div class="yg-category-section">
+                <div class="yg-category-header">
+                    <span class="yg-category-badge yg-badge-healthy">
+                        <i class="bi bi-heart-pulse-fill"></i> Low Cal
+                    </span>
+                    <div>
+                        <h2 class="yg-category-title">Healthy & Light</h2>
+                        <p class="yg-category-desc">Guilt-free bites that keep you going</p>
+                    </div>
+                </div>
                 <div class="horizontal-scroll-container">
-                    <?php foreach ($healthyChoices as $item): ?>
-                        <?php 
+                    <?php foreach ($lowCalItems as $item): ?>
+                        <?php
                         $isSoldOut = !$item['is_available'];
                         $cartQty = $_SESSION['cart'][$item['id']] ?? 0;
                         echo renderFoodCard($item, $cartQty, $isSoldOut);
@@ -487,16 +514,69 @@ if (isset($_GET['ajax']) && $_GET['ajax'] == 1) {
                 </div>
             </div>
         <?php endif; ?>
+
     </div>
-</div>
+</div><!-- end dominos-menu-col -->
+
+<!-- ═══════════ RIGHT: STICKY CART PANEL ═══════════ -->
+<div class="dominos-cart-col">
+    <div class="dominos-cart-panel" id="dominos-cart-panel">
+        <!-- Header -->
+        <div class="dcp-header">
+            <div class="dcp-header-title">
+                <i class="bi bi-bag-heart-fill"></i>
+                <span>Your Order</span>
+            </div>
+            <span class="dcp-item-count" id="dcp-item-count">0 items</span>
+        </div>
+
+        <!-- Empty State -->
+        <div class="dcp-empty" id="dcp-empty-state">
+            <div class="dcp-empty-icon">
+                <i class="bi bi-bag-x"></i>
+            </div>
+            <h6 class="dcp-empty-title">Your order is empty</h6>
+            <p class="dcp-empty-sub">Add items from the menu to get started</p>
+        </div>
+
+        <!-- Items List -->
+        <div class="dcp-items" id="dcp-items-list" style="display:none;">
+            <!-- populated by JS -->
+        </div>
+
+        <!-- Totals & CTA (hidden when empty) -->
+        <div class="dcp-footer" id="dcp-footer" style="display:none;">
+            <div class="dcp-totals">
+                <div class="dcp-total-row">
+                    <span>Subtotal</span>
+                    <span id="dcp-subtotal">₹0.00</span>
+                </div>
+                <div class="dcp-total-row dcp-gst-row">
+                    <span>GST (5%)</span>
+                    <span id="dcp-gst">₹0.00</span>
+                </div>
+                <div class="dcp-total-row dcp-grand-row">
+                    <span>Total</span>
+                    <span id="dcp-total">₹0.00</span>
+                </div>
+            </div>
+            <a href="cart.php" class="dcp-checkout-btn">
+                <i class="bi bi-bag-check"></i>
+                Proceed to Checkout
+            </a>
+        </div>
+    </div>
+</div><!-- end dominos-cart-col -->
+
+</div><!-- end dominos-layout -->
 
 <!-- Modal: Canteen Announcements / Alerts -->
 <div class="modal fade" id="announcementsModal" tabindex="-1" aria-labelledby="announcementsModalLabel" aria-hidden="true">
     <div class="modal-dialog">
-        <div class="modal-content" style="background-color: #151B2D; color: #FFFFFF; border: 1px solid rgba(255, 255, 255, 0.08);">
-            <div class="modal-header" style="border-bottom: 1px solid rgba(255, 255, 255, 0.08);">
-                <h5 class="modal-title fw-bold" id="announcementsModalLabel"><i class="bi bi-bell me-2 text-primary"></i>Canteen Announcements</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        <div class="modal-content card-glass">
+            <div class="modal-header border-bottom border-secondary border-opacity-10">
+                <h5 class="modal-title fw-bold text-primary" id="announcementsModalLabel"><i class="bi bi-bell me-2 text-primary"></i>Canteen Announcements</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body px-4">
                 <?php if (count($announcements) === 0): ?>
@@ -504,7 +584,7 @@ if (isset($_GET['ajax']) && $_GET['ajax'] == 1) {
                 <?php else: ?>
                     <div class="d-flex flex-column gap-3 py-2">
                         <?php foreach ($announcements as $ann): ?>
-                            <div class="border-bottom border-secondary border-opacity-20 pb-2">
+                            <div class="border-bottom border-secondary border-opacity-10 pb-2">
                                 <span class="badge bg-primary mb-1"><?php echo ucfirst($ann['type']); ?></span>
                                 <h6 class="fw-bold mb-1"><?php echo sanitize($ann['title']); ?></h6>
                                 <p class="small text-secondary mb-1"><?php echo sanitize($ann['message']); ?></p>
@@ -514,8 +594,8 @@ if (isset($_GET['ajax']) && $_GET['ajax'] == 1) {
                     </div>
                 <?php endif; ?>
             </div>
-            <div class="modal-footer" style="border-top: 1px solid rgba(255, 255, 255, 0.08);">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" style="border-radius: 10px;">Close</button>
+            <div class="modal-footer border-top border-secondary border-opacity-10">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
             </div>
         </div>
     </div>
@@ -655,3 +735,7 @@ document.addEventListener('DOMContentLoaded', function() {
 </script>
 
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>
+
+
+
+

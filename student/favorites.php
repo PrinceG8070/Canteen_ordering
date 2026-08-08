@@ -56,12 +56,12 @@ function renderFoodCard($item, $cartQty, $isSoldOut) {
 
     return '
     <div class="food-card" id="fav-card-' . $itemId . '">
-        <button class="btn-favorite-circle" onclick="removeFavorite(this, ' . $itemId . ')" title="Remove from Favorites" style="background-color: #FFFFFF;">
+        <button class="btn-favorite-circle" onclick="removeFavorite(this, ' . $itemId . ')" title="Remove from Favorites">
             <i class="bi bi-trash text-danger" style="color: #EF4444 !important;"></i>
         </button>
 
         <div class="food-card-img-container">
-            <img src="' . $baseUrl . 'uploads/' . $imgPath . '" alt="' . $name . '" class="food-card-img" onload="this.classList.add(\'loaded\')" loading="lazy" onerror="this.onerror=null; this.src=\'https://images.unsplash.com/photo-1498837167922-ddd27525d352?auto=format&fit=crop&w=400&h=300&q=80\';">
+            <img src="' . getProductImageUrl($imgPath) . '" alt="' . $name . '" class="food-card-img" onload="this.classList.add(\'loaded\')" loading="lazy">
             ' . $soldOutOverlay . '
         </div>
 

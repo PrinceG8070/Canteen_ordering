@@ -159,3 +159,45 @@ function getSystemSetting($pdo, $key, $fallback) {
         return $fallback;
     }
 }
+
+/**
+ * Resolves a food item image URL. If local file exists, uses uploads path.
+ * Otherwise, maps to a curated, high-quality Unsplash image.
+ * @param string|null $imagePath
+ * @return string
+ */
+function getProductImageUrl($imagePath) {
+    if (!$imagePath) {
+        return 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=500&q=80';
+    }
+
+    // Check if the file exists locally in uploads
+    $localFile = __DIR__ . '/../uploads/' . $imagePath;
+    if (file_exists($localFile)) {
+        return BASE_URL . 'uploads/' . $imagePath;
+    }
+
+    // Unsplash curated fallback mappings matching the names
+    $unsplashMappings = [
+        'classic_maggi.jpg' => 'https://images.unsplash.com/photo-1612927601601-6638404737ce?auto=format&fit=crop&w=500&q=80',
+        'cheese_maggi.jpg' => 'https://images.unsplash.com/photo-1551183053-bf91a1d81141?auto=format&fit=crop&w=500&q=80',
+        'veggie_maggi.jpg' => 'https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=500&q=80',
+        'samosa.jpg' => 'https://images.unsplash.com/photo-1601050690597-df056fb4ce78?auto=format&fit=crop&w=500&q=80',
+        'fries.jpg' => 'https://images.unsplash.com/photo-1573080496219-bb080dd4f877?auto=format&fit=crop&w=500&q=80',
+        'sandwich.jpg' => 'https://images.unsplash.com/photo-1528735602780-2552fd46c7af?auto=format&fit=crop&w=500&q=80',
+        'paneer_roll.jpg' => 'https://images.unsplash.com/photo-1668236543090-82eba5ee5976?auto=format&fit=crop&w=500&q=80',
+        'aloo_tikki.jpg' => 'https://images.unsplash.com/photo-1589301760014-d929f3979dbc?auto=format&fit=crop&w=500&q=80',
+        'hot_coffee.jpg' => 'https://images.unsplash.com/photo-1541167760496-1628856ab772?auto=format&fit=crop&w=500&q=80',
+        'masala_chai.jpg' => 'https://images.unsplash.com/photo-1576092768241-dec231879fc3?auto=format&fit=crop&w=500&q=80',
+        'hot_chocolate.jpg' => 'https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=500&q=80',
+        'iced_coffee.jpg' => 'https://images.unsplash.com/photo-1517701604599-bb29b565090c?auto=format&fit=crop&w=500&q=80',
+        'lime_soda.jpg' => 'https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=500&q=80',
+        'cold_drink.jpg' => 'https://images.unsplash.com/photo-1622483767028-3f66f32aef97?auto=format&fit=crop&w=500&q=80',
+        'cold_coffee.jpg' => 'https://images.unsplash.com/photo-1541658016709-82535e94bc69?auto=format&fit=crop&w=500&q=80',
+        'brownie.jpg' => 'https://images.unsplash.com/photo-1564355808539-22fda35bed7e?auto=format&fit=crop&w=500&q=80',
+        'ice_cream.jpg' => 'https://images.unsplash.com/photo-1497034825429-c343d7c6a68f?auto=format&fit=crop&w=500&q=80',
+        'chocolate_shake.jpg' => 'https://images.unsplash.com/photo-1572490122747-3968b75cc699?auto=format&fit=crop&w=500&q=80'
+    ];
+
+    return $unsplashMappings[$imagePath] ?? 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=500&q=80';
+}

@@ -43,45 +43,58 @@ if (isLoggedIn()) {
                     </g>
                 </svg>
             </button>
-            <a class="navbar-brand d-flex align-items-center gap-2 fw-bold text-primary m-0" href="<?php echo BASE_URL; ?>index.php">
-                <i class="bi bi-cup-hot" style="font-size: 1.4rem;"></i>
-                <span>College Canteen</span>
+            <a class="navbar-brand d-flex align-items-center gap-2 text-decoration-none m-0" href="<?php echo BASE_URL; ?>index.php">
+                <img src="<?php echo BASE_URL; ?>assets/images/logo.png" alt="YummyGo Logo" class="brand-logo-svg" style="width:32px;height:32px;object-fit:contain;flex-shrink:0;border-radius:50%;">
+                <div class="d-flex flex-column lh-1">
+                    <span class="brand-name font-poppins fw-bold" style="font-size: 20px; color: var(--text-primary); line-height: 1.1;">YummyGo</span>
+                    <span class="brand-tagline font-poppins d-none d-sm-inline" style="font-size: 11px; font-weight: 500; color: var(--text-secondary); margin-top: 2px;">Your Favorite Snack Stop</span>
+                </div>
             </a>
         </div>
 
         <!-- Right Side: Wallet, Cart, Dropdown -->
         <div class="d-flex align-items-center gap-3">
-            <!-- Theme Toggle -->
+            <!-- 1. Cart Icon (Only for logged-in students/teachers) -->
+            <?php if (isLoggedIn() && $_SESSION['user_role'] !== 'admin'): ?>
+                <?php
+                $cartCount = 0;
+                if (isset($_SESSION['cart'])) {
+                    foreach ($_SESSION['cart'] as $qty) {
+                        $cartCount += $qty;
+                    }
+                }
+                ?>
+                <a href="<?php echo BASE_URL; ?><?php echo $_SESSION['user_role']; ?>/cart.php" class="position-relative p-2 text-secondary hover-primary me-1" aria-label="View shopping cart">
+                    <i class="bi bi-cart3 text-secondary" style="font-size: 1.35rem;"></i>
+                    <span id="cart-badge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger <?php echo $cartCount > 0 ? '' : 'd-none'; ?>">
+                        <?php echo $cartCount; ?>
+                    </span>
+                </a>
+            <?php endif; ?>
+
+            <!-- 2. Order Now Button (Only for students/teachers, or when logged out) -->
+            <?php if (!isLoggedIn() || $_SESSION['user_role'] !== 'admin'): ?>
+                <?php $orderNowUrl = isLoggedIn() ? BASE_URL . $_SESSION['user_role'] . '/browse.php' : BASE_URL . 'login.php'; ?>
+                <a href="<?php echo $orderNowUrl; ?>" class="btn-order-now-header d-none d-md-flex align-items-center justify-content-center">
+                    Order Now
+                </a>
+            <?php endif; ?>
+
+            <!-- 3. Theme Toggle -->
             <button id="theme-toggle" class="theme-toggle-btn" aria-label="Toggle Theme">
                 <i class="bi bi-moon-stars"></i>
             </button>
 
+            <!-- 4. Wallet Balance (Only for logged-in students/teachers) -->
+            <?php if (isLoggedIn() && $_SESSION['user_role'] !== 'admin'): ?>
+                <div class="d-flex align-items-center gap-1 text-success fw-bold px-3 py-1 bg-success-subtle rounded border border-success-subtle d-none d-sm-flex">
+                    <i class="bi bi-wallet2"></i>
+                    <span>Wallet: ₹<?php echo number_format($balance, 2); ?></span>
+                </div>
+            <?php endif; ?>
+
+            <!-- 5. User profile dropdown or Login button -->
             <?php if (isLoggedIn()): ?>
-                <!-- Cart (for non-admin users) -->
-                <?php if ($_SESSION['user_role'] !== 'admin'): ?>
-                    <?php
-                    $cartCount = 0;
-                    if (isset($_SESSION['cart'])) {
-                        foreach ($_SESSION['cart'] as $qty) {
-                            $cartCount += $qty;
-                        }
-                    }
-                    ?>
-                    <a href="<?php echo BASE_URL; ?><?php echo $_SESSION['user_role']; ?>/cart.php" class="position-relative p-2 text-secondary hover-primary">
-                        <i class="bi bi-cart3" style="font-size: 1.3rem;"></i>
-                        <span id="cart-badge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger <?php echo $cartCount > 0 ? '' : 'd-none'; ?>">
-                            <?php echo $cartCount; ?>
-                        </span>
-                    </a>
-
-                    <!-- Wallet Balance -->
-                    <div class="d-flex align-items-center gap-1 text-success fw-bold px-3 py-1 bg-success-subtle rounded border border-success-subtle d-none d-sm-flex">
-                        <i class="bi bi-wallet2"></i>
-                        <span>Wallet: ₹<?php echo number_format($balance, 2); ?></span>
-                    </div>
-                <?php endif; ?>
-
-                <!-- User profile dropdown (minimal) -->
                 <div class="dropdown">
                     <button class="btn btn-outline-secondary dropdown-toggle d-flex align-items-center gap-2" type="button" id="userMenuDropdown" data-bs-toggle="dropdown" aria-expanded="false">
                         <i class="bi bi-person-circle"></i>
@@ -107,9 +120,9 @@ if (isLoggedIn()) {
 <!-- Left Sidebar Drawer -->
 <div class="canteen-sidebar" id="canteenSidebar">
     <div class="d-flex align-items-center justify-content-between">
-        <a class="d-flex align-items-center gap-2 fw-bold text-primary text-decoration-none" href="<?php echo BASE_URL; ?>index.php" style="font-size: 1.25rem;">
-            <i class="bi bi-cup-hot" style="font-size: 1.5rem;"></i>
-            <span>College Canteen</span>
+        <a class="d-flex align-items-center gap-2 text-decoration-none m-0" href="<?php echo BASE_URL; ?>index.php">
+            <img src="<?php echo BASE_URL; ?>assets/images/logo.png" alt="YummyGo Logo" class="brand-logo-svg" style="width:28px;height:28px;object-fit:contain;flex-shrink:0;border-radius:50%;">
+            <span class="brand-name font-poppins fw-bold" style="font-size: 18px; color: var(--text-primary);">YummyGo</span>
         </a>
         <button class="sidebar-close-btn" onclick="toggleSidebar(false)" aria-label="Close sidebar">
             <i class="bi bi-x-lg"></i>
@@ -141,6 +154,11 @@ if (isLoggedIn()) {
                     </a>
                 </li>
                 <li>
+                    <a class="sidebar-nav-link" href="<?php echo BASE_URL; ?>admin/transactions.php">
+                        <i class="bi bi-wallet2"></i> Wallets & Logs
+                    </a>
+                </li>
+                <li>
                     <a class="sidebar-nav-link" href="<?php echo BASE_URL; ?>admin/queue_settings.php">
                         <i class="bi bi-sliders"></i> Settings
                     </a>
@@ -148,6 +166,11 @@ if (isLoggedIn()) {
                 <li>
                     <a class="sidebar-nav-link" href="<?php echo BASE_URL; ?>admin/reports.php">
                         <i class="bi bi-graph-up-arrow"></i> Reports
+                    </a>
+                </li>
+                <li>
+                    <a class="sidebar-nav-link" href="<?php echo BASE_URL; ?>admin/support.php">
+                        <i class="bi bi-chat-left-heart"></i> Feedback & Support
                     </a>
                 </li>
             <?php else: ?>

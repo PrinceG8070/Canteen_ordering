@@ -3,22 +3,33 @@
  * College Canteen Ordering & Management System
  */
 
-document.addEventListener('DOMContentLoaded', function() {
+function initApp() {
     // 1. Theme Management (Dark / Light Mode)
-    const savedTheme = localStorage.getItem('theme') || 'light';
+    let savedTheme = 'light';
+    try {
+        savedTheme = localStorage.getItem('theme') || 'light';
+    } catch (e) {
+        // Handle disabled localStorage gracefully
+    }
     document.documentElement.setAttribute('data-theme', savedTheme);
     updateThemeToggleIcon(savedTheme);
 
-    const themeToggleBtn = document.getElementById('theme-toggle');
-    if (themeToggleBtn) {
-        themeToggleBtn.addEventListener('click', function() {
-            const currentTheme = document.documentElement.getAttribute('data-theme');
+    // Use event delegation to handle clicks on the theme toggle button robustly
+    document.addEventListener('click', function(e) {
+        const themeToggleBtn = e.target.closest('#theme-toggle');
+        if (themeToggleBtn) {
+            e.preventDefault();
+            const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
             const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
             document.documentElement.setAttribute('data-theme', newTheme);
-            localStorage.setItem('theme', newTheme);
+            try {
+                localStorage.setItem('theme', newTheme);
+            } catch (err) {
+                // Handle disabled localStorage gracefully
+            }
             updateThemeToggleIcon(newTheme);
-        });
-    }
+        }
+    });
 
     // 2. Auto-hide alerts after 5 seconds
     const alerts = document.querySelectorAll('.alert-dismissible');
@@ -28,7 +39,13 @@ document.addEventListener('DOMContentLoaded', function() {
             if (bsAlert) bsAlert.close();
         }, 5000);
     });
-});
+}
+
+if (document.readyState !== 'loading') {
+    initApp();
+} else {
+    document.addEventListener('DOMContentLoaded', initApp);
+}
 
 /**
  * Updates the theme toggle button icon

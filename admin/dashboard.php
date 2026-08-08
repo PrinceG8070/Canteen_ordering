@@ -170,15 +170,15 @@ try {
 <!-- Navbar -->
 <?php require_once __DIR__ . '/../includes/navbar.php'; ?>
 
-<div class="container-fluid px-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
+<div class="container yg-container my-5">
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
         <div>
-            <h2 class="text-primary mb-0">Canteen Manager</h2>
-            <p class="text-secondary small mb-0">Live stats and queue management dashboard</p>
+            <h2 class="text-primary mb-0" style="font-family: var(--font-heading);">Canteen Manager</h2>
+            <p class="text-secondary small mb-0" style="font-family: var(--font-body);">Live stats and queue management dashboard</p>
         </div>
         <div class="d-flex gap-2">
-            <a href="../display.php" target="_blank" class="btn btn-outline-primary"><i class="bi bi-tv me-2"></i>Open TV Monitor</a>
-            <button onclick="window.location.reload();" class="btn btn-secondary"><i class="bi bi-arrow-clockwise me-1"></i>Refresh Data</button>
+            <a href="../display.php" target="_blank" class="yg-btn yg-btn-outline" style="padding: 8px 16px; font-size: 14px;"><i class="bi bi-tv me-2"></i>Open TV Monitor</a>
+            <button onclick="window.location.reload();" class="yg-btn yg-btn-secondary" style="padding: 8px 16px; font-size: 14px;"><i class="bi bi-arrow-clockwise me-1"></i>Refresh Data</button>
         </div>
     </div>
 
@@ -186,34 +186,34 @@ try {
     <div class="row g-3 mb-4">
         <!-- Revenue Card -->
         <div class="col-md-3">
-            <div class="card-glass p-4 text-center">
-                <div class="text-secondary small fw-bold uppercase">Today's Revenue</div>
-                <h3 class="text-primary mt-2">₹<?php echo number_format($todayRevenue, 2); ?></h3>
-                <div class="small text-success"><i class="bi bi-cash-stack me-1"></i>Completed payments</div>
+            <div class="card-glass p-4 text-center h-100" style="border-radius: var(--border-radius-lg);">
+                <div class="text-secondary small fw-bold" style="text-transform: uppercase; font-family: var(--font-body); letter-spacing: 0.05em;">Today's Revenue</div>
+                <h3 class="text-primary mt-2 fw-bold" style="font-family: var(--font-heading);">₹<?php echo number_format($todayRevenue, 2); ?></h3>
+                <div class="small text-success" style="font-family: var(--font-body);"><i class="bi bi-cash-stack me-1"></i>Completed payments</div>
             </div>
         </div>
         <!-- Active Orders Card -->
         <div class="col-md-3">
-            <div class="card-glass p-4 text-center">
-                <div class="text-secondary small fw-bold uppercase">Active In-Queue</div>
-                <h3 class="text-warning mt-2"><?php echo $activeOrders; ?> Orders</h3>
-                <div class="small text-muted">T: <?php echo $teachersWaiting; ?> | S: <?php echo $studentsWaiting; ?> waiting</div>
+            <div class="card-glass p-4 text-center h-100" style="border-radius: var(--border-radius-lg);">
+                <div class="text-secondary small fw-bold" style="text-transform: uppercase; font-family: var(--font-body); letter-spacing: 0.05em;">Active In-Queue</div>
+                <h3 class="text-warning mt-2 fw-bold" style="font-family: var(--font-heading);"><?php echo $activeOrders; ?> Orders</h3>
+                <div class="small text-muted" style="font-family: var(--font-body);">T: <?php echo $teachersWaiting; ?> | S: <?php echo $studentsWaiting; ?> waiting</div>
             </div>
         </div>
         <!-- Average Wait Time Card -->
         <div class="col-md-3">
-            <div class="card-glass p-4 text-center">
-                <div class="text-secondary small fw-bold uppercase">Average Wait Time</div>
-                <h3 class="text-info mt-2"><?php echo $avgWait; ?> Mins</h3>
-                <div class="small text-muted">Today's collection time</div>
+            <div class="card-glass p-4 text-center h-100" style="border-radius: var(--border-radius-lg);">
+                <div class="text-secondary small fw-bold" style="text-transform: uppercase; font-family: var(--font-body); letter-spacing: 0.05em;">Average Wait Time</div>
+                <h3 class="text-info mt-2 fw-bold" style="font-family: var(--font-heading);"><?php echo $avgWait; ?> Mins</h3>
+                <div class="small text-muted" style="font-family: var(--font-body);">Today's collection time</div>
             </div>
         </div>
         <!-- Low Stock Alert Card -->
         <div class="col-md-3">
-            <div class="card-glass p-4 text-center">
-                <div class="text-secondary small fw-bold uppercase">Low Stock Alerts</div>
-                <h3 class="<?php echo $lowStockAlerts > 0 ? 'text-danger animate-pulse' : 'text-success'; ?> mt-2"><?php echo $lowStockAlerts; ?> Items</h3>
-                <div class="small text-muted">Needs inventory top-up</div>
+            <div class="card-glass p-4 text-center h-100" style="border-radius: var(--border-radius-lg);">
+                <div class="text-secondary small fw-bold" style="text-transform: uppercase; font-family: var(--font-body); letter-spacing: 0.05em;">Low Stock Alerts</div>
+                <h3 class="<?php echo $lowStockAlerts > 0 ? 'text-danger animate-pulse' : 'text-success'; ?> mt-2 fw-bold" style="font-family: var(--font-heading);"><?php echo $lowStockAlerts; ?> Items</h3>
+                <div class="small text-muted" style="font-family: var(--font-body);">Needs inventory top-up</div>
             </div>
         </div>
     </div>
@@ -221,16 +221,16 @@ try {
     <!-- 2. Charts & Analytics Row -->
     <div class="row g-4 mb-4">
         <div class="col-md-8">
-            <div class="card-glass p-4">
-                <h5 class="text-primary mb-3"><i class="bi bi-activity me-2"></i>Weekly Revenue Trend</h5>
+            <div class="card-glass p-4" style="border-radius: var(--border-radius-lg);">
+                <h5 class="text-primary mb-3 fw-bold" style="font-family: var(--font-heading);"><i class="bi bi-activity me-2"></i>Weekly Revenue Trend</h5>
                 <div style="height: 300px; position: relative;">
                     <canvas id="revenueChart"></canvas>
                 </div>
             </div>
         </div>
         <div class="col-md-4">
-            <div class="card-glass p-4">
-                <h5 class="text-primary mb-3"><i class="bi bi-pie-chart me-2"></i>Top Selling Food Items</h5>
+            <div class="card-glass p-4" style="border-radius: var(--border-radius-lg);">
+                <h5 class="text-primary mb-3 fw-bold" style="font-family: var(--font-heading);"><i class="bi bi-pie-chart me-2"></i>Top Selling Food Items</h5>
                 <div style="height: 300px; position: relative;">
                     <canvas id="popularFoodChart"></canvas>
                 </div>
@@ -241,16 +241,16 @@ try {
     <!-- 3. Live Active Queue Board -->
     <div class="row mb-5">
         <div class="col-12">
-            <div class="card-glass p-4">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <h5 class="text-primary mb-0"><i class="bi bi-clock me-2"></i>Active Kitchen Queue (Teacher Priority Applied)</h5>
-                    <span class="badge bg-primary"><?php echo count($activeQueue); ?> Active Orders</span>
+            <div class="card-glass p-4" style="border-radius: var(--border-radius-lg);">
+                <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                    <h5 class="text-primary mb-0 fw-bold" style="font-family: var(--font-heading);"><i class="bi bi-clock me-2"></i>Active Kitchen Queue (Teacher Priority Applied)</h5>
+                    <span class="yg-badge yg-badge-bestseller px-3 py-2 fw-bold" style="font-size: 12px; border-radius: 20px;"><?php echo count($activeQueue); ?> Active Orders</span>
                 </div>
                 
                 <div class="table-responsive">
-                    <table class="table align-middle">
+                    <table class="table align-middle" style="font-family: var(--font-body);">
                         <thead>
-                            <tr>
+                            <tr style="font-family: var(--font-heading); font-weight: 700; color: var(--text-primary);">
                                 <th>Token</th>
                                 <th>Customer</th>
                                 <th>Role</th>
@@ -264,18 +264,18 @@ try {
                         <tbody>
                             <?php if (count($activeQueue) == 0): ?>
                                 <tr>
-                                    <td colspan="8" class="text-center py-4 text-secondary">
-                                        <i class="bi bi-inbox-fill text-muted" style="font-size: 2rem;"></i>
-                                        <p class="mb-0 mt-2">No active orders in the queue. Great job!</p>
+                                    <td colspan="8" class="text-center py-5 text-secondary">
+                                        <i class="bi bi-inbox-fill text-muted" style="font-size: 3rem;"></i>
+                                        <p class="mb-0 mt-3 fw-bold">No active orders in the queue. Great job!</p>
                                     </td>
                                 </tr>
                             <?php else: ?>
                                 <?php foreach ($activeQueue as $ord): ?>
-                                    <tr>
+                                    <tr style="border-color: var(--border-glass) !important;">
                                         <td><strong><?php echo sanitize($ord['token_number']); ?></strong></td>
                                         <td><?php echo sanitize($ord['username']); ?></td>
                                         <td>
-                                            <span class="badge <?php echo $ord['role'] === 'teacher' ? 'bg-danger' : 'bg-secondary'; ?>">
+                                            <span class="badge <?php echo $ord['role'] === 'teacher' ? 'bg-danger' : 'bg-secondary'; ?>" style="border-radius: 6px;">
                                                 <?php echo ucfirst($ord['role']); ?>
                                             </span>
                                         </td>
@@ -285,25 +285,27 @@ try {
                                                 <?php echo ucfirst($ord['status']); ?>
                                             </span>
                                         </td>
-                                        <td>₹<?php echo number_format($ord['total_price'], 2); ?></td>
+                                        <td class="fw-bold">₹<?php echo number_format($ord['total_price'], 2); ?></td>
                                         <td>
-                                            <span class="badge <?php echo $ord['payment_status'] === 'completed' ? 'bg-success' : 'bg-warning text-dark'; ?>">
+                                            <span class="badge <?php echo $ord['payment_status'] === 'completed' ? 'bg-success' : 'bg-warning text-dark'; ?>" style="border-radius: 6px;">
                                                 <?php echo ucfirst($ord['payment_status']); ?> (<?php echo strtoupper($ord['payment_method']); ?>)
                                             </span>
                                         </td>
                                         <td class="text-end">
-                                            <?php if ($ord['status'] === 'placed'): ?>
-                                                <a href="dashboard.php?action=accepted&order_id=<?php echo $ord['id']; ?>" class="btn btn-sm btn-primary">Accept</a>
-                                            <?php elseif ($ord['status'] === 'accepted'): ?>
-                                                <a href="dashboard.php?action=preparing&order_id=<?php echo $ord['id']; ?>" class="btn btn-sm btn-warning text-dark">Prepare</a>
-                                            <?php elseif ($ord['status'] === 'preparing'): ?>
-                                                <a href="dashboard.php?action=ready&order_id=<?php echo $ord['id']; ?>" class="btn btn-sm btn-success">Ready</a>
-                                            <?php elseif ($ord['status'] === 'ready'): ?>
-                                                <a href="dashboard.php?action=collected&order_id=<?php echo $ord['id']; ?>" class="btn btn-sm btn-info text-white">Complete</a>
-                                            <?php endif; ?>
+                                            <div class="d-flex justify-content-end gap-2 align-items-center flex-wrap">
+                                                <?php if ($ord['status'] === 'placed'): ?>
+                                                    <a href="dashboard.php?action=accepted&order_id=<?php echo $ord['id']; ?>" class="yg-btn yg-btn-primary btn-sm py-1 px-3" style="font-size: 12px; border-radius: 8px;">Accept</a>
+                                                <?php elseif ($ord['status'] === 'accepted'): ?>
+                                                    <a href="dashboard.php?action=preparing&order_id=<?php echo $ord['id']; ?>" class="yg-btn yg-btn-secondary btn-sm py-1 px-3" style="font-size: 12px; border-radius: 8px; background: linear-gradient(135deg, var(--color-warm-yellow) 0%, var(--color-warm-orange) 100%) !important; color: #fff !important; border: none !important;">Prepare</a>
+                                                <?php elseif ($ord['status'] === 'preparing'): ?>
+                                                    <a href="dashboard.php?action=ready&order_id=<?php echo $ord['id']; ?>" class="yg-btn yg-btn-primary btn-sm py-1 px-3" style="font-size: 12px; border-radius: 8px;">Ready</a>
+                                                <?php elseif ($ord['status'] === 'ready'): ?>
+                                                    <a href="dashboard.php?action=collected&order_id=<?php echo $ord['id']; ?>" class="yg-btn yg-btn-outline btn-sm py-1 px-3" style="font-size: 12px; border-radius: 8px; color: var(--primary) !important; border-color: var(--primary) !important;">Complete</a>
+                                                <?php endif; ?>
 
-                                            <!-- Cancel button for non-collected -->
-                                            <a href="dashboard.php?action=cancelled&order_id=<?php echo $ord['id']; ?>" class="btn btn-sm btn-outline-danger" onclick="return confirm('Cancel this order?');">Cancel</a>
+                                                <!-- Cancel button for non-collected -->
+                                                <a href="dashboard.php?action=cancelled&order_id=<?php echo $ord['id']; ?>" class="yg-btn yg-btn-outline btn-sm py-1 px-3 border-danger" style="font-size: 12px; border-radius: 8px; color: #EF4444 !important;" onclick="return confirm('Cancel this order?');">Cancel</a>
+                                            </div>
                                         </td>
                                     </tr>
                                 <?php endforeach; ?>

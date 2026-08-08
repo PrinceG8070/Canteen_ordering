@@ -34,18 +34,24 @@ if (isset($_GET['err'])) {
 }
 ?>
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en">
 <head>
+    <script>
+        (function() {
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', savedTheme);
+        })();
+    </script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login - St. Xavier's Campus Canteen</title>
+    <title>Login - YummyGo Campus Canteen</title>
     <!-- Bootstrap 5 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous">
     <!-- Bootstrap Icons -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet" crossorigin="anonymous">
     <!-- Core Custom Styles -->
-    <link rel="stylesheet" href="assets/css/style.css">
-    <link rel="stylesheet" href="assets/css/dark-mode.css">
+    <link rel="stylesheet" href="assets/css/style.css?v=1.4">
+    <link rel="stylesheet" href="assets/css/dark-mode.css?v=1.4">
     <style>
         .card-role-selector {
             border: 2px solid rgba(0, 0, 0, 0.08);
@@ -56,12 +62,12 @@ if (isset($_GET['err'])) {
         }
         .card-role-selector:hover {
             border-color: var(--primary);
-            background: rgba(79, 70, 229, 0.05);
+            background: rgba(255, 152, 0, 0.05);
         }
         .btn-check:checked + .card-role-selector {
             border-color: var(--primary);
-            background: rgba(79, 70, 229, 0.1);
-            box-shadow: 0 4px 15px rgba(79, 70, 229, 0.15);
+            background: rgba(255, 152, 0, 0.1);
+            box-shadow: 0 4px 15px rgba(255, 152, 0, 0.15);
         }
         /* Dark mode overrides for role cards */
         [data-theme="dark"] .card-role-selector {
@@ -70,11 +76,11 @@ if (isset($_GET['err'])) {
         }
         [data-theme="dark"] .card-role-selector:hover {
             border-color: var(--primary);
-            background: rgba(79, 70, 229, 0.08);
+            background: rgba(255, 152, 0, 0.08);
         }
         [data-theme="dark"] .btn-check:checked + .card-role-selector {
             border-color: var(--primary);
-            background: rgba(79, 70, 229, 0.15);
+            background: rgba(255, 152, 0, 0.15);
         }
     </style>
 </head>
@@ -93,10 +99,10 @@ if (isset($_GET['err'])) {
                 <!-- Outer Glassmorphism Card -->
                 <div class="card-glass p-5">
                     <div class="text-center mb-4">
-                        <div class="mb-3 d-inline-block float-animation text-primary">
-                            <i class="bi bi-mortarboard-fill" style="font-size: 3.5rem;"></i>
+                        <div class="mb-3 d-inline-block float-animation">
+                            <img src="assets/images/logo.png" alt="YummyGo Logo" style="width: 80px; height: 80px; object-fit: contain; border-radius: 50%;">
                         </div>
-                        <h2 class="mb-1 text-primary fw-bold">St. Xavier's</h2>
+                        <h2 class="mb-1 text-primary fw-bold">YummyGo</h2>
                         <h4 class="text-secondary fw-semibold">Campus Canteen Portal</h4>
                         <p class="text-muted small mt-2">Welcome! Please choose your login role and enter your credentials.</p>
                     </div>
@@ -196,7 +202,7 @@ if (isset($_GET['err'])) {
     <!-- Bootstrap 5 Bundle JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
     <!-- Core Helper JS -->
-    <script src="assets/js/app.js"></script>
+    <script src="assets/js/app.js?v=1.4"></script>
 
     <!-- UI Logic Script -->
     <script>
