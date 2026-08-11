@@ -50,7 +50,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $error = "Please enter a valid recharge amount between ₹10 and ₹5,000.";
             } else {
                 try {
-                    $stmt = $pdo->prepare("UPDATE users SET wallet_balance = wallet_balance + ? WHERE id = ?");
+                    $stmt = $pdo->prepare("UPDATE teachers SET wallet_balance = wallet_balance + ? WHERE user_id = ?");
                     $stmt->execute([$amount, $userId]);
                     $success = "Successfully recharged ₹" . number_format($amount, 2) . " into your wallet!";
                     logAudit($pdo, $userId, "Recharged wallet with credits: ₹" . $amount);
@@ -90,7 +90,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 // 2. Fetch User & Dashboard Datasets
 try {
     // User wallet
-    $stmt = $pdo->prepare("SELECT wallet_balance FROM users WHERE id = ?");
+    $stmt = $pdo->prepare("SELECT wallet_balance FROM teachers WHERE user_id = ?");
     $stmt->execute([$userId]);
     $userWallet = $stmt->fetch()['wallet_balance'] ?? 0.00;
 

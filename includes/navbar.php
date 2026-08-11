@@ -16,10 +16,19 @@ require_once __DIR__ . '/auth_helper.php';
 $balance = 0.00;
 if (isLoggedIn()) {
     try {
-        $stmt = $pdo->prepare("SELECT wallet_balance FROM users WHERE id = ?");
-        $stmt->execute([$_SESSION['user_id']]);
-        $uData = $stmt->fetch();
-        $balance = $uData ? $uData['wallet_balance'] : 0.00;
+        if (isset($_SESSION['user_role']) && $_SESSION['user_role'] === 'student') {
+            $stmt = $pdo->prepare("SELECT wallet_balance FROM students WHERE user_id = ?");
+            $stmt->execute([$_SESSION['user_id']]);
+            $uData = $stmt->fetch();
+            $balance = $uData ? $uData['wallet_balance'] : 0.00;
+        } elseif (isset($_SESSION['user_role']) && $_SESSION['user_role'] === 'teacher') {
+            $stmt = $pdo->prepare("SELECT wallet_balance FROM teachers WHERE user_id = ?");
+            $stmt->execute([$_SESSION['user_id']]);
+            $uData = $stmt->fetch();
+            $balance = $uData ? $uData['wallet_balance'] : 0.00;
+        } else {
+            $balance = 0.00;
+        }
     } catch (PDOException $e) {
         $balance = 0.00;
     }

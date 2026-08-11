@@ -3,26 +3,48 @@
 DROP DATABASE IF EXISTS `canteen_db`;
 CREATE DATABASE `canteen_db` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE `canteen_db`;
--- 1. Users Table (Strict Role-Based)
+-- 1. Users Table (Consolidated)
 CREATE TABLE IF NOT EXISTS `users` (
-  `id` INT AUTO_INCREMENT PRIMARY KEY,
-  `full_name` VARCHAR(100) NOT NULL,
-  `college_id` VARCHAR(50) UNIQUE NOT NULL,
-  -- Student Roll No, Teacher Faculty ID, Admin ID
+  `user_id` INT AUTO_INCREMENT PRIMARY KEY,
+  `name` VARCHAR(100) NOT NULL,
   `email` VARCHAR(100) UNIQUE NOT NULL,
   `password_hash` VARCHAR(255) NOT NULL,
-  `role` ENUM('admin', 'teacher', 'student') NOT NULL,
-  `department` VARCHAR(100) DEFAULT NULL,
+  `role` ENUM('STUDENT', 'TEACHER', 'ADMIN') NOT NULL,
   `phone` VARCHAR(15) NOT NULL,
   `status` ENUM('active', 'inactive') DEFAULT 'active',
-  `wallet_balance` DECIMAL(10, 2) DEFAULT 0.00,
   `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   INDEX(`role`),
   INDEX(`status`),
-  INDEX(`college_id`),
   INDEX(`email`)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
+-- 1b. Admins, Teachers, Students profile tables (Clean Table Inheritance)
+CREATE TABLE IF NOT EXISTS `students` (
+  `student_id` INT AUTO_INCREMENT PRIMARY KEY,
+  `user_id` INT UNIQUE NOT NULL,
+  `college_id` VARCHAR(50) UNIQUE NOT NULL,
+  `department` VARCHAR(100) DEFAULT NULL,
+  `wallet_balance` DECIMAL(10, 2) DEFAULT 0.00,
+  FOREIGN KEY (`user_id`) REFERENCES `users`(`user_id`) ON DELETE CASCADE
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `teachers` (
+  `teacher_id` INT AUTO_INCREMENT PRIMARY KEY,
+  `user_id` INT UNIQUE NOT NULL,
+  `college_id` VARCHAR(50) UNIQUE NOT NULL,
+  `department` VARCHAR(100) DEFAULT NULL,
+  `wallet_balance` DECIMAL(10, 2) DEFAULT 0.00,
+  FOREIGN KEY (`user_id`) REFERENCES `users`(`user_id`) ON DELETE CASCADE
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `admins` (
+  `admin_id` INT AUTO_INCREMENT PRIMARY KEY,
+  `user_id` INT UNIQUE NOT NULL,
+  `department` VARCHAR(100) DEFAULT NULL,
+  FOREIGN KEY (`user_id`) REFERENCES `users`(`user_id`) ON DELETE CASCADE
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
 -- 2. Login Attempts Table (Security: Attack prevention)
 CREATE TABLE IF NOT EXISTS `login_attempts` (
   `ip_address` VARCHAR(45) NOT NULL,
@@ -107,7 +129,7 @@ CREATE TABLE IF NOT EXISTS `orders` (
   `cancellation_reason` VARCHAR(255) DEFAULT NULL,
   `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  FOREIGN KEY (`user_id`) REFERENCES `users`(`id`),
+  FOREIGN KEY (`user_id`) REFERENCES `users`(`user_id`),
   INDEX(`status`),
   INDEX(`pickup_time`),
   INDEX(`queue_priority`)
@@ -137,7 +159,7 @@ CREATE TABLE IF NOT EXISTS `coupon_usage` (
   `coupon_id` INT NOT NULL,
   `used_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY `user_coupon_unique` (`user_id`, `coupon_id`),
-  FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE,
+  FOREIGN KEY (`user_id`) REFERENCES `users`(`user_id`) ON DELETE CASCADE,
   FOREIGN KEY (`coupon_id`) REFERENCES `coupons`(`id`) ON DELETE CASCADE
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
 -- 10. Ratings & Reviews Table
@@ -151,7 +173,7 @@ CREATE TABLE IF NOT EXISTS `ratings_reviews` (
   ),
   `review` TEXT,
   `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE,
+  FOREIGN KEY (`user_id`) REFERENCES `users`(`user_id`) ON DELETE CASCADE,
   FOREIGN KEY (`menu_item_id`) REFERENCES `menu_items`(`id`) ON DELETE CASCADE
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
 -- 11. Problems Reported Table
@@ -163,7 +185,7 @@ CREATE TABLE IF NOT EXISTS `problems_reported` (
   `description` TEXT NOT NULL,
   `status` ENUM('open', 'resolved') DEFAULT 'open',
   `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE,
+  FOREIGN KEY (`user_id`) REFERENCES `users`(`user_id`) ON DELETE CASCADE,
   FOREIGN KEY (`order_id`) REFERENCES `orders`(`id`) ON DELETE
   SET NULL
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
@@ -197,7 +219,7 @@ CREATE TABLE IF NOT EXISTS `audit_logs` (
   `action` VARCHAR(255) NOT NULL,
   `ip_address` VARCHAR(45) NOT NULL,
   `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE
+  FOREIGN KEY (`user_id`) REFERENCES `users`(`user_id`) ON DELETE
   SET NULL
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
 -- 15. Favorites Table
@@ -205,7 +227,7 @@ CREATE TABLE IF NOT EXISTS `favorites` (
   `user_id` INT,
   `menu_item_id` INT,
   PRIMARY KEY (`user_id`, `menu_item_id`),
-  FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE,
+  FOREIGN KEY (`user_id`) REFERENCES `users`(`user_id`) ON DELETE CASCADE,
   FOREIGN KEY (`menu_item_id`) REFERENCES `menu_items`(`id`) ON DELETE CASCADE
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
 -- ==================================================
@@ -234,55 +256,56 @@ VALUES(`name`);
 -- Teacher: FAC102 / admin123 (and teacher@college.edu)
 -- Student: AIML24015 / admin123 (and student123@college.edu)
 INSERT INTO `users` (
-    `id`,
-    `full_name`,
-    `college_id`,
+    `user_id`,
+    `name`,
     `email`,
     `password_hash`,
     `role`,
-    `department`,
     `phone`,
-    `status`,
-    `wallet_balance`
+    `status`
   )
 VALUES (
     1,
     'System Administrator',
-    'ADM001',
     'admin@college.edu',
     '$2y$10$G.Fj9lE/jX0hPzUpxZ/vQucK763rO3/576VpeY1.uX6jYn8.Nf49K',
-    'admin',
-    'IT',
+    'ADMIN',
     '9876543210',
-    'active',
-    0.00
+    'active'
   ),
   (
     2,
     'Dr. Amit Sharma',
-    'FAC102',
     'teacher@college.edu',
     '$2y$10$G.Fj9lE/jX0hPzUpxZ/vQucK763rO3/576VpeY1.uX6jYn8.Nf49K',
-    'teacher',
-    'Computer Science',
+    'TEACHER',
     '9876543211',
-    'active',
-    500.00
+    'active'
   ),
   (
     3,
     'Rahul Gupta',
-    'AIML24015',
     'student123@college.edu',
     '$2y$10$G.Fj9lE/jX0hPzUpxZ/vQucK763rO3/576VpeY1.uX6jYn8.Nf49K',
-    'student',
-    'Artificial Intelligence',
+    'STUDENT',
     '9876543221',
-    'active',
-    200.00
+    'active'
   ) ON DUPLICATE KEY
-UPDATE `college_id` =
-VALUES(`college_id`);
+UPDATE `email` = VALUES(`email`);
+
+-- Seed sub-tables for profile information
+INSERT INTO `admins` (`user_id`, `department`)
+VALUES (1, 'IT')
+ON DUPLICATE KEY UPDATE `department` = VALUES(`department`);
+
+INSERT INTO `teachers` (`user_id`, `college_id`, `department`, `wallet_balance`)
+VALUES (2, 'FAC102', 'Computer Science', 500.00)
+ON DUPLICATE KEY UPDATE `college_id` = VALUES(`college_id`);
+
+INSERT INTO `students` (`user_id`, `college_id`, `department`, `wallet_balance`)
+VALUES (3, 'AIML24015', 'Artificial Intelligence', 200.00)
+ON DUPLICATE KEY UPDATE `college_id` = VALUES(`college_id`);
+
 -- 4. Inventory Ingredients
 INSERT INTO `inventory` (
     `id`,

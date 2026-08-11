@@ -27,7 +27,7 @@ try {
     $sql = file_get_contents($schemaFile);
     // Execute raw multi-queries
     $pdo->exec($sql);
-    echo "✔ Schema imported successfully.\n";
+    echo "âœ” Schema imported successfully.\n";
     
     // Re-verify connection to the created database
     $pdo->exec("USE `canteen_db`");
@@ -45,7 +45,7 @@ try {
     foreach ($settings as $key => $val) {
         $stmt->execute([$key, $val, $val]);
     }
-    echo "✔ System Settings seeded.\n";
+    echo "âœ” System Settings seeded.\n";
 
     // 3. Seed Categories
     $categories = ['Maggi Specials', 'Crunchy Bites', 'Hot Beverages', 'Cold Drinks', 'Desserts'];
@@ -53,7 +53,7 @@ try {
     foreach ($categories as $cat) {
         $stmt->execute([$cat]);
     }
-    echo "✔ Food Categories seeded.\n";
+    echo "âœ” Food Categories seeded.\n";
 
     // Retrieve category IDs
     $catMap = [];
@@ -116,12 +116,31 @@ try {
         ]
     ];
 
-    $stmt = $pdo->prepare("INSERT INTO users (full_name, college_id, email, password_hash, role, department, phone, wallet_balance) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE password_hash = VALUES(password_hash), full_name = VALUES(full_name), email = VALUES(email), role = VALUES(role), department = VALUES(department), phone = VALUES(phone), wallet_balance = VALUES(wallet_balance)");
     foreach ($users as $u) {
         $hash = password_hash($u['password'], PASSWORD_DEFAULT);
-        $stmt->execute([$u['full_name'], $u['college_id'], $u['email'], $hash, $u['role'], $u['department'], $u['phone'], $u['wallet_balance']]);
+        
+        // Insert into users registry
+        $stmt = $pdo->prepare("INSERT INTO users (name, email, password_hash, role, phone) VALUES (?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE password_hash = VALUES(password_hash), name = VALUES(name), role = VALUES(role), phone = VALUES(phone)");
+        $stmt->execute([$u['full_name'], $u['email'], $hash, strtoupper($u['role']), $u['phone']]);
+        
+        // Fetch generated ID
+        $stmtGetId = $pdo->prepare("SELECT user_id FROM users WHERE email = ?");
+        $stmtGetId->execute([$u['email']]);
+        $uid = $stmtGetId->fetchColumn();
+        
+        // Insert into role sub-table
+        if ($u['role'] === 'admin') {
+            $stmtSub = $pdo->prepare("INSERT INTO admins (user_id, department) VALUES (?, ?) ON DUPLICATE KEY UPDATE department = VALUES(department)");
+            $stmtSub->execute([$uid, $u['department']]);
+        } elseif ($u['role'] === 'teacher') {
+            $stmtSub = $pdo->prepare("INSERT INTO teachers (user_id, college_id, department, wallet_balance) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE college_id = VALUES(college_id), department = VALUES(department), wallet_balance = VALUES(wallet_balance)");
+            $stmtSub->execute([$uid, $u['college_id'], $u['department'], $u['wallet_balance']]);
+        } else { // student
+            $stmtSub = $pdo->prepare("INSERT INTO students (user_id, college_id, department, wallet_balance) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE college_id = VALUES(college_id), department = VALUES(department), wallet_balance = VALUES(wallet_balance)");
+            $stmtSub->execute([$uid, $u['college_id'], $u['department'], $u['wallet_balance']]);
+        }
     }
-    echo "✔ Default users seeded (admin, teacher1, teacher2, student1, student2).\n";
+    echo "âœ” Default users seeded (admin, teacher1, teacher2, student1, student2).\n";
 
     // 5. Seed Inventory
     $inventory = [
@@ -138,7 +157,7 @@ try {
     foreach ($inventory as $i) {
         $stmt->execute([$i['item_name'], $i['current_stock'], $i['unit'], $i['low_stock_limit']]);
     }
-    echo "✔ Inventory ingredients seeded.\n";
+    echo "âœ” Inventory ingredients seeded.\n";
 
     // Retrieve inventory IDs
     $invMap = [];
@@ -262,7 +281,7 @@ try {
         [
             'name' => 'Paneer Roll',
             'category_name' => 'Crunchy Bites',
-            'description' => 'Soft wrap stuffed with spicy sautéed paneer chunks, onions, and sauces.',
+            'description' => 'Soft wrap stuffed with spicy sautÃ©ed paneer chunks, onions, and sauces.',
             'price' => 60.00,
             'prep_time' => 12,
             'calories' => 380,
@@ -491,7 +510,7 @@ try {
             $m['is_high_protein'], $m['is_low_cal'], $m['rating']
         ]);
     }
-    echo "✔ Menu items seeded.\n";
+    echo "âœ” Menu items seeded.\n";
 
     // Retrieve menu item IDs
     $menuMap = [];
@@ -535,7 +554,7 @@ try {
             $stmt->execute([$menuId, $invId, $qty]);
         }
     }
-    echo "✔ Menu Item Ingredients mappings seeded.\n";
+    echo "âœ” Menu Item Ingredients mappings seeded.\n";
 
     // 8. Seed some initial reviews
     $reviews = [
@@ -544,11 +563,15 @@ try {
         ['FAC102', 'Cheese Maggi', 5, 'Best cheese Maggi on campus! Extremely rich and cheesy.']
     ];
 
-    // Get user IDs
+    // Get user IDs from sub-tables
     $userMap = [];
-    $res = $pdo->query("SELECT id, college_id FROM users")->fetchAll();
+    $res = $pdo->query("
+        SELECT user_id, college_id FROM students
+        UNION
+        SELECT user_id, college_id FROM teachers
+    ")->fetchAll();
     foreach ($res as $row) {
-        $userMap[$row['college_id']] = $row['id'];
+        $userMap[$row['college_id']] = $row['user_id'];
     }
 
     $stmt = $pdo->prepare("INSERT INTO ratings_reviews (user_id, menu_item_id, rating, review) VALUES (?, ?, ?, ?)");
@@ -557,7 +580,7 @@ try {
             $stmt->execute([$userMap[$rev[0]], $menuMap[$rev[1]], $rev[2], $rev[3]]);
         }
     }
-    echo "✔ Food Ratings & Reviews seeded.\n";
+    echo "âœ” Food Ratings & Reviews seeded.\n";
 
     // 9. Seed System Notifications
     $notifications = [
@@ -582,10 +605,10 @@ try {
     // 10. Seed Coupons
     $stmt = $pdo->prepare("INSERT INTO coupons (code, discount_percent, expiry_date) VALUES ('WELCOME10', 10, '2027-12-31') ON DUPLICATE KEY UPDATE discount_percent=10");
     $stmt->execute();
-    echo "✔ Coupons seeded.\n";
+    echo "âœ” Coupons seeded.\n";
 
-    echo "✔ Database seeding completed successfully.\n";
+    echo "âœ” Database seeding completed successfully.\n";
 
 } catch (PDOException $e) {
-    echo "✖ Seeding failed: " . $e->getMessage() . "\n";
+    echo "âœ– Seeding failed: " . $e->getMessage() . "\n";
 }

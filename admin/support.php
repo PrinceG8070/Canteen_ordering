@@ -26,7 +26,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $pdo->beginTransaction();
             
             // Get ticket details
-            $stmtTicket = $pdo->prepare("SELECT p.*, u.full_name, u.college_id FROM problems_reported p JOIN users u ON p.user_id = u.id WHERE p.id = ? FOR UPDATE");
+            $stmtTicket = $pdo->prepare("
+                SELECT p.*, u.role, 
+                       u.name AS full_name, 
+                       COALESCE(t.college_id, s.college_id) AS college_id 
+                FROM problems_reported p 
+                JOIN users u ON p.user_id = u.user_id 
+                LEFT JOIN teachers t ON u.user_id = t.user_id AND u.role = 'TEACHER'
+                LEFT JOIN students s ON u.user_id = s.user_id AND u.role = 'STUDENT'
+                WHERE p.id = ? FOR UPDATE
+            ");
             $stmtTicket->execute([$ticketId]);
             $ticketObj = $stmtTicket->fetch();
             
@@ -59,9 +68,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 // 2. Fetch Support Tickets
 try {
     $stmtTickets = $pdo->query("
-        SELECT p.*, u.full_name, u.college_id, u.role, o.token_number
+        SELECT p.*, u.role, o.token_number,
+               u.name AS full_name, 
+               COALESCE(t.college_id, s.college_id) AS college_id
         FROM problems_reported p
-        JOIN users u ON p.user_id = u.id
+        JOIN users u ON p.user_id = u.user_id
+        LEFT JOIN teachers t ON u.user_id = t.user_id AND u.role = 'TEACHER'
+        LEFT JOIN students s ON u.user_id = s.user_id AND u.role = 'STUDENT'
         LEFT JOIN orders o ON p.order_id = o.id
         ORDER BY p.status ASC, p.created_at DESC
     ");
@@ -73,9 +86,13 @@ try {
 // 3. Fetch Food Reviews & Ratings
 try {
     $stmtReviews = $pdo->query("
-        SELECT r.*, u.full_name, u.college_id, m.name AS item_name
+        SELECT r.*, m.name AS item_name, u.role,
+               u.name AS full_name, 
+               COALESCE(t.college_id, s.college_id) AS college_id
         FROM ratings_reviews r
-        JOIN users u ON r.user_id = u.id
+        JOIN users u ON r.user_id = u.user_id
+        LEFT JOIN teachers t ON u.user_id = t.user_id AND u.role = 'TEACHER'
+        LEFT JOIN students s ON u.user_id = s.user_id AND u.role = 'STUDENT'
         JOIN menu_items m ON r.menu_item_id = m.id
         ORDER BY r.created_at DESC
     ");

@@ -13,7 +13,8 @@ $userRole = $_SESSION['user_role'];
 
 // Fetch user data for wallet check
 try {
-    $stmt = $pdo->prepare("SELECT wallet_balance FROM users WHERE id = ?");
+    $walletTable = ($userRole === 'teacher') ? 'teachers' : 'students';
+    $stmt = $pdo->prepare("SELECT wallet_balance FROM $walletTable WHERE user_id = ?");
     $stmt->execute([$userId]);
     $userWallet = $stmt->fetch()['wallet_balance'] ?? 0.00;
 } catch (PDOException $e) {

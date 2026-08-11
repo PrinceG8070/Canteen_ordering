@@ -42,9 +42,17 @@ try {
         exit();
     }
 
-    // 3. Database Lookup: Users can query by College ID (Roll No / Faculty ID / Admin ID) OR Email
-    $stmt = $pdo->prepare("SELECT * FROM users WHERE college_id = ? OR email = ?");
-    $stmt->execute([$identity, $identity]);
+    // 3. Database Lookup: Query the appropriate table based on the selected role
+    if ($selectedRole === 'admin') {
+        $stmt = $pdo->prepare("SELECT u.user_id AS id, u.name AS full_name, u.email, u.password_hash, a.department, u.phone, u.status, 'admin' AS role, 'ADM001' AS college_id, 0.00 AS wallet_balance FROM users u JOIN admins a ON u.user_id = a.user_id WHERE (u.email = ? OR ? = 'ADM001') AND u.role = 'ADMIN'");
+        $stmt->execute([$identity, $identity]);
+    } elseif ($selectedRole === 'teacher') {
+        $stmt = $pdo->prepare("SELECT u.user_id AS id, u.name AS full_name, t.college_id, u.email, u.password_hash, t.department, u.phone, u.status, t.wallet_balance, 'teacher' AS role FROM users u JOIN teachers t ON u.user_id = t.user_id WHERE (t.college_id = ? OR u.email = ?) AND u.role = 'TEACHER'");
+        $stmt->execute([$identity, $identity]);
+    } else {
+        $stmt = $pdo->prepare("SELECT u.user_id AS id, u.name AS full_name, s.college_id, u.email, u.password_hash, s.department, u.phone, u.status, s.wallet_balance, 'student' AS role FROM users u JOIN students s ON u.user_id = s.user_id WHERE (s.college_id = ? OR u.email = ?) AND u.role = 'STUDENT'");
+        $stmt->execute([$identity, $identity]);
+    }
     $user = $stmt->fetch();
 
     if ($user) {

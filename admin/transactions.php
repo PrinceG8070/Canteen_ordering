@@ -32,8 +32,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             try {
                 $pdo->beginTransaction();
                 
+                // Get target user role first
+                $stmtRole = $pdo->prepare("SELECT role FROM users WHERE user_id = ?");
+                $stmtRole->execute([$targetUserId]);
+                $targetRole = $stmtRole->fetchColumn();
+                
+                if (!$targetRole || strcasecmp($targetRole, 'admin') === 0) {
+                    throw new Exception("User not found or is an administrator.");
+                }
+                
+                $walletTable = (strcasecmp($targetRole, 'teacher') === 0) ? 'teachers' : 'students';
+                
                 // Get target user details
-                $stmtUser = $pdo->prepare("SELECT full_name, college_id, wallet_balance FROM users WHERE id = ? FOR UPDATE");
+                $stmtUser = $pdo->prepare("SELECT u.name AS full_name, w.college_id, w.wallet_balance FROM $walletTable w JOIN users u ON w.user_id = u.user_id WHERE w.user_id = ? FOR UPDATE");
                 $stmtUser->execute([$targetUserId]);
                 $targetUser = $stmtUser->fetch();
                 
@@ -46,8 +57,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     throw new Exception("Insufficient wallet balance. User balance cannot go below ₹0.00.");
                 }
 
-                // Update user wallet balance
-                $stmtUpdate = $pdo->prepare("UPDATE users SET wallet_balance = ? WHERE id = ?");
+                // Update user wallet balance in role sub-table
+                $stmtUpdate = $pdo->prepare("UPDATE $walletTable SET wallet_balance = ? WHERE user_id = ?");
                 $stmtUpdate->execute([$newBalance, $targetUserId]);
 
                 // Log audit trail
@@ -74,7 +85,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 // 2. Fetch Student & Teacher User Accounts for Dropdown/Table
 try {
-    $stmtUsers = $pdo->query("SELECT id, full_name, college_id, role, wallet_balance FROM users WHERE role IN ('student', 'teacher') ORDER BY role ASC, full_name ASC");
+    $sqlUsers = "
+        SELECT u.user_id AS id, LOWER(u.role) AS role,
+               u.name AS full_name,
+               COALESCE(t.college_id, s.college_id) AS college_id,
+               COALESCE(t.wallet_balance, s.wallet_balance) AS wallet_balance
+        FROM users u
+        LEFT JOIN teachers t ON u.user_id = t.user_id AND u.role = 'TEACHER'
+        LEFT JOIN students s ON u.user_id = s.user_id AND u.role = 'STUDENT'
+        WHERE u.role IN ('student', 'teacher', 'STUDENT', 'TEACHER')
+        ORDER BY u.role ASC, full_name ASC
+    ";
+    $stmtUsers = $pdo->query($sqlUsers);
     $allUsers = $stmtUsers->fetchAll();
 } catch (PDOException $e) {
     die("Error fetching users: " . $e->getMessage());
@@ -84,9 +106,14 @@ try {
 // We check for actions containing keywords like "wallet", "credit", "recharge", "adjusted", "payment", "refunded"
 try {
     $logQuery = "
-        SELECT a.*, u.full_name AS admin_name, u.college_id AS admin_cid
+        SELECT a.*, 
+               u.name AS admin_name, 
+               COALESCE(t.college_id, s.college_id, 'ADM001') AS admin_cid
         FROM audit_logs a
-        LEFT JOIN users u ON a.user_id = u.id
+        LEFT JOIN users u ON a.user_id = u.user_id
+        LEFT JOIN admins adm ON u.user_id = adm.user_id AND u.role = 'ADMIN'
+        LEFT JOIN teachers t ON u.user_id = t.user_id AND u.role = 'TEACHER'
+        LEFT JOIN students s ON u.user_id = s.user_id AND u.role = 'STUDENT'
         WHERE a.action LIKE :wallet 
            OR a.action LIKE :credit 
            OR a.action LIKE :recharge

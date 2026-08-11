@@ -109,8 +109,9 @@ try {
     // 3. Process Wallet Payment if chosen
     $payment_status = 'pending';
     if ($payment_method === 'wallet') {
+        $walletTable = ($userRole === 'teacher') ? 'teachers' : 'students';
         // Fetch current wallet balance
-        $stmtWallet = $pdo->prepare("SELECT wallet_balance FROM users WHERE id = ? FOR UPDATE");
+        $stmtWallet = $pdo->prepare("SELECT wallet_balance FROM $walletTable WHERE user_id = ? FOR UPDATE");
         $stmtWallet->execute([$userId]);
         $balance = $stmtWallet->fetch()['wallet_balance'] ?? 0.00;
 
@@ -120,7 +121,7 @@ try {
         }
 
         // Deduct wallet
-        $stmtDeduct = $pdo->prepare("UPDATE users SET wallet_balance = wallet_balance - ? WHERE id = ?");
+        $stmtDeduct = $pdo->prepare("UPDATE $walletTable SET wallet_balance = wallet_balance - ? WHERE user_id = ?");
         $stmtDeduct->execute([$total, $userId]);
         $payment_status = 'completed';
     }

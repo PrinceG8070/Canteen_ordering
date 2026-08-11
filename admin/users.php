@@ -38,12 +38,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $error = "Please fill in all required fields.";
             } else {
                 try {
+                    $pdo->beginTransaction();
                     $hash = password_hash($password, PASSWORD_DEFAULT);
-                    $stmt = $pdo->prepare("INSERT INTO users (full_name, college_id, email, password_hash, role, department, phone, status, wallet_balance) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
-                    $stmt->execute([$fullName, $collegeId, $email, $hash, $role, $department, $phone, $status, $wallet_balance]);
+                    
+                    // Insert into users registry
+                    $stmt = $pdo->prepare("INSERT INTO users (name, email, password_hash, role, phone, status) VALUES (?, ?, ?, ?, ?, ?)");
+                    $stmt->execute([$fullName, $email, $hash, strtoupper($role), $phone, $status]);
+                    $newId = $pdo->lastInsertId();
+                    
+                    // Insert into role sub-table
+                    if ($role === 'admin') {
+                        $stmtSub = $pdo->prepare("INSERT INTO admins (user_id, department) VALUES (?, ?)");
+                        $stmtSub->execute([$newId, $department]);
+                    } elseif ($role === 'teacher') {
+                        $stmtSub = $pdo->prepare("INSERT INTO teachers (user_id, college_id, department, wallet_balance) VALUES (?, ?, ?, ?)");
+                        $stmtSub->execute([$newId, $collegeId, $department, $wallet_balance]);
+                    } else { // student
+                        $stmtSub = $pdo->prepare("INSERT INTO students (user_id, college_id, department, wallet_balance) VALUES (?, ?, ?, ?)");
+                        $stmtSub->execute([$newId, $collegeId, $department, $wallet_balance]);
+                    }
+                    
+                    $pdo->commit();
                     $success = "User registered successfully.";
                     logAudit($pdo, $_SESSION['user_id'], "Added user account: " . $collegeId);
                 } catch (PDOException $e) {
+                    if ($pdo->inTransaction()) {
+                        $pdo->rollBack();
+                    }
                     $error = "College ID or email already taken.";
                 }
             }
@@ -59,12 +80,74 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $status = trim($_POST['status'] ?? 'active');
             $wallet_balance = (float)($_POST['wallet_balance'] ?? 0.00);
             
+            $collegeId = trim($_POST['college_id'] ?? '');
+            
             try {
-                $stmt = $pdo->prepare("UPDATE users SET full_name = ?, phone = ?, role = ?, department = ?, status = ?, wallet_balance = ? WHERE id = ?");
-                $stmt->execute([$fullName, $phone, $role, $department, $status, $wallet_balance, $id]);
+                $pdo->beginTransaction();
+                
+                // Get old role, email, college_id from users and sub-tables
+                $stmtOld = $pdo->prepare("
+                    SELECT u.role, u.email, u.password_hash, 
+                           COALESCE(t.college_id, s.college_id) AS college_id
+                    FROM users u
+                    LEFT JOIN teachers t ON u.user_id = t.user_id AND u.role = 'TEACHER'
+                    LEFT JOIN students s ON u.user_id = s.user_id AND u.role = 'STUDENT'
+                    WHERE u.user_id = ?
+                ");
+                $stmtOld->execute([$id]);
+                $oldUser = $stmtOld->fetch();
+                
+                if ($oldUser) {
+                    $oldRole = $oldUser['role'];
+                    
+                    if (empty($collegeId)) {
+                        $collegeId = $oldUser['college_id'];
+                    }
+                    if (empty($collegeId)) {
+                        $collegeId = ($role === 'teacher') ? 'FAC' . $id : 'STU' . $id;
+                    }
+                    
+                    // Update legacy users table
+                    $stmt = $pdo->prepare("UPDATE users SET name = ?, phone = ?, role = ?, status = ? WHERE user_id = ?");
+                    $stmt->execute([$fullName, $phone, strtoupper($role), $status, $id]);
+                    
+                    // If role changed, delete from old sub-table and insert into new sub-table
+                    if (strcasecmp($oldRole, $role) !== 0) {
+                        $oldTable = (strcasecmp($oldRole, 'admin') === 0) ? 'admins' : ((strcasecmp($oldRole, 'teacher') === 0) ? 'teachers' : 'students');
+                        $pdo->prepare("DELETE FROM $oldTable WHERE user_id = ?")->execute([$id]);
+                        
+                        if ($role === 'admin') {
+                            $stmtSub = $pdo->prepare("INSERT INTO admins (user_id, department) VALUES (?, ?)");
+                            $stmtSub->execute([$id, $department]);
+                        } elseif ($role === 'teacher') {
+                            $stmtSub = $pdo->prepare("INSERT INTO teachers (user_id, college_id, department, wallet_balance) VALUES (?, ?, ?, ?)");
+                            $stmtSub->execute([$id, $collegeId, $department, $wallet_balance]);
+                        } else {
+                            $stmtSub = $pdo->prepare("INSERT INTO students (user_id, college_id, department, wallet_balance) VALUES (?, ?, ?, ?)");
+                            $stmtSub->execute([$id, $collegeId, $department, $wallet_balance]);
+                        }
+                    } else {
+                        // Update existing sub-table
+                        if ($role === 'admin') {
+                            $stmtSub = $pdo->prepare("UPDATE admins SET department = ? WHERE user_id = ?");
+                            $stmtSub->execute([$department, $id]);
+                        } elseif ($role === 'teacher') {
+                            $stmtSub = $pdo->prepare("UPDATE teachers SET college_id = ?, department = ?, wallet_balance = ? WHERE user_id = ?");
+                            $stmtSub->execute([$collegeId, $department, $wallet_balance, $id]);
+                        } else {
+                            $stmtSub = $pdo->prepare("UPDATE students SET college_id = ?, department = ?, wallet_balance = ? WHERE user_id = ?");
+                            $stmtSub->execute([$collegeId, $department, $wallet_balance, $id]);
+                        }
+                    }
+                }
+                
+                $pdo->commit();
                 $success = "User details updated successfully.";
                 logAudit($pdo, $_SESSION['user_id'], "Updated user details for ID: " . $id);
             } catch (PDOException $e) {
+                if ($pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
                 $error = "Failed to update user details.";
             }
         }
@@ -78,12 +161,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $error = "Password must be at least 6 characters.";
             } else {
                 try {
+                    $pdo->beginTransaction();
                     $hash = password_hash($newPassword, PASSWORD_DEFAULT);
-                    $stmt = $pdo->prepare("UPDATE users SET password_hash = ? WHERE id = ?");
+                    
+                    // Update users table
+                    $stmt = $pdo->prepare("UPDATE users SET password_hash = ? WHERE user_id = ?");
                     $stmt->execute([$hash, $id]);
+                    
+                    $pdo->commit();
                     $success = "User password reset successfully.";
                     logAudit($pdo, $_SESSION['user_id'], "Reset password for user ID: " . $id);
                 } catch (PDOException $e) {
+                    if ($pdo->inTransaction()) {
+                        $pdo->rollBack();
+                    }
                     $error = "Failed to reset password.";
                 }
             }
@@ -95,20 +186,34 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 if (isset($_GET['toggle_status']) && isset($_GET['user_id'])) {
     $uid = (int)$_GET['user_id'];
     try {
-        $stmt = $pdo->prepare("SELECT status, college_id FROM users WHERE id = ?");
+        $pdo->beginTransaction();
+        $stmt = $pdo->prepare("
+            SELECT u.status, u.role, COALESCE(t.college_id, s.college_id, 'ADM001') AS college_id 
+            FROM users u 
+            LEFT JOIN teachers t ON u.user_id = t.user_id AND u.role = 'TEACHER'
+            LEFT JOIN students s ON u.user_id = s.user_id AND u.role = 'STUDENT'
+            WHERE u.user_id = ?
+        ");
         $stmt->execute([$uid]);
         $userObj = $stmt->fetch();
         
         if ($userObj) {
             $newStatus = ($userObj['status'] === 'active') ? 'inactive' : 'active';
-            $stmtUpdate = $pdo->prepare("UPDATE users SET status = ? WHERE id = ?");
+            
+            // Update users table
+            $stmtUpdate = $pdo->prepare("UPDATE users SET status = ? WHERE user_id = ?");
             $stmtUpdate->execute([$newStatus, $uid]);
+            
+            $pdo->commit();
             $success = "Account " . $userObj['college_id'] . " status updated to " . $newStatus . ".";
             logAudit($pdo, $_SESSION['user_id'], "Toggled user ID {$uid} status to {$newStatus}.");
             header("Location: users.php?success=1");
             exit();
         }
     } catch (PDOException $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
         $error = "Database error occurred.";
     }
 }
@@ -121,7 +226,7 @@ if (isset($_GET['delete_user'])) {
         $error = "You cannot delete your own admin account.";
     } else {
         try {
-            $stmt = $pdo->prepare("DELETE FROM users WHERE id = ?");
+            $stmt = $pdo->prepare("DELETE FROM users WHERE user_id = ?");
             $stmt->execute([$uid]);
             $success = "User account deleted successfully.";
             logAudit($pdo, $_SESSION['user_id'], "Deleted user account ID: " . $uid);
@@ -133,16 +238,31 @@ if (isset($_GET['delete_user'])) {
     }
 }
 
-// 2. Fetch Users
+// 2. Fetch Users from Sub-tables
 $search = trim($_GET['search'] ?? '');
 try {
+    $sql = "
+        SELECT u.user_id AS id, LOWER(u.role) AS role,
+               u.name AS full_name,
+               COALESCE(t.college_id, s.college_id, '') AS college_id,
+               u.email AS email,
+               u.phone AS phone,
+               COALESCE(a.department, t.department, s.department) AS department,
+               u.status AS status,
+               COALESCE(t.wallet_balance, s.wallet_balance, 0.00) AS wallet_balance,
+               u.created_at AS created_at
+        FROM users u
+        LEFT JOIN admins a ON u.user_id = a.user_id AND u.role = 'ADMIN'
+        LEFT JOIN teachers t ON u.user_id = t.user_id AND u.role = 'TEACHER'
+        LEFT JOIN students s ON u.user_id = s.user_id AND u.role = 'STUDENT'
+    ";
     if (!empty($search)) {
-        $stmt = $pdo->prepare("SELECT * FROM users WHERE (full_name LIKE ? OR college_id LIKE ? OR email LIKE ? OR role LIKE ?) ORDER BY role ASC, full_name ASC");
+        $stmt = $pdo->prepare($sql . " WHERE (u.name LIKE ? OR COALESCE(t.college_id, s.college_id, '') LIKE ? OR u.email LIKE ? OR u.role LIKE ?) ORDER BY u.role ASC, full_name ASC");
         $wild = '%' . $search . '%';
         $stmt->execute([$wild, $wild, $wild, $wild]);
         $users = $stmt->fetchAll();
     } else {
-        $users = $pdo->query("SELECT * FROM users ORDER BY role ASC, full_name ASC")->fetchAll();
+        $users = $pdo->query($sql . " ORDER BY u.role ASC, full_name ASC")->fetchAll();
     }
 } catch (PDOException $e) {
     die("DB error: " . $e->getMessage());

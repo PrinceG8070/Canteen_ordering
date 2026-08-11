@@ -11,23 +11,44 @@ window.cartState = window.cartState || {};
 
 /**
  * Show or hide the floating "View Cart" button and update its count badge.
- * No-op if the floating button doesn't exist on this page.
  * @param {number} cartCount
  */
 function syncFloatingCart(cartCount) {
     const floatBtn   = document.getElementById('floating-cart-btn');
     const floatBadge = document.getElementById('floating-cart-badge');
+    const count = parseInt(cartCount) || 0;
     if (floatBtn) {
-        const count = parseInt(cartCount) || 0;
         if (floatBadge) floatBadge.textContent = count;
         if (count > 0) {
             floatBtn.classList.add('show');
         } else {
             floatBtn.classList.remove('show');
+            // Auto close drawer if it gets empty
+            toggleDominosCartDrawer(false);
         }
     }
     // Also refresh Domino's panel if present
     refreshDominosCart();
+}
+
+/**
+ * Toggle the visibility of the Domino's always-visible cart drawer and its backdrop.
+ * @param {boolean} show
+ */
+function toggleDominosCartDrawer(show) {
+    const cartCol = document.querySelector('.dominos-cart-col');
+    const backdrop = document.getElementById('dominos-cart-backdrop');
+    if (!cartCol) return;
+
+    if (show) {
+        cartCol.classList.add('show');
+        if (backdrop) backdrop.classList.add('show');
+        document.body.style.overflow = 'hidden'; // prevent page scroll while drawer is open
+    } else {
+        cartCol.classList.remove('show');
+        if (backdrop) backdrop.classList.remove('show');
+        document.body.style.overflow = '';
+    }
 }
 
 /* ============================================================
@@ -114,7 +135,25 @@ function dcpUpdateQty(itemId, qty) {
 }
 
 // Initialise Domino's cart panel on page load
-document.addEventListener('DOMContentLoaded', refreshDominosCart);
+document.addEventListener('DOMContentLoaded', function() {
+    refreshDominosCart();
+
+    // Intercept navbar cart link clicks if on browse page
+    const navbarCartBtn = document.querySelector('a[aria-label="View shopping cart"]');
+    if (navbarCartBtn && document.getElementById('dominos-cart-panel')) {
+        navbarCartBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            toggleDominosCartDrawer(true);
+        });
+    }
+
+    // Initialize floating cart display based on initial state
+    const badge = document.getElementById('cart-badge');
+    if (badge) {
+        const initialCount = parseInt(badge.innerText) || 0;
+        syncFloatingCart(initialCount);
+    }
+});
 
 
 /* ============================================================

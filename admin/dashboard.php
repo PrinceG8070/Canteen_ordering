@@ -38,12 +38,12 @@ try {
     $cancelledOrders = $stmt->fetch()['count'] ?? 0;
 
     // Teachers Waiting
-    $stmt = $pdo->prepare("SELECT COUNT(*) AS count FROM orders o JOIN users u ON o.user_id = u.id WHERE o.status IN ('placed', 'accepted', 'preparing', 'ready') AND u.role = 'teacher'");
+    $stmt = $pdo->prepare("SELECT COUNT(*) AS count FROM orders o JOIN users u ON o.user_id = u.user_id WHERE o.status IN ('placed', 'accepted', 'preparing', 'ready') AND u.role = 'TEACHER'");
     $stmt->execute();
     $teachersWaiting = $stmt->fetch()['count'] ?? 0;
 
     // Students Waiting
-    $stmt = $pdo->prepare("SELECT COUNT(*) AS count FROM orders o JOIN users u ON o.user_id = u.id WHERE o.status IN ('placed', 'accepted', 'preparing', 'ready') AND u.role = 'student'");
+    $stmt = $pdo->prepare("SELECT COUNT(*) AS count FROM orders o JOIN users u ON o.user_id = u.user_id WHERE o.status IN ('placed', 'accepted', 'preparing', 'ready') AND u.role = 'STUDENT'");
     $stmt->execute();
     $studentsWaiting = $stmt->fetch()['count'] ?? 0;
 
@@ -149,13 +149,17 @@ try {
     // Secondary: user's role = 'teacher' (Boost)
     // Tertiary: created_at ASC (FCFS)
     $queueStmt = $pdo->prepare("
-        SELECT o.id, o.token_number, o.pickup_time, o.status, o.total_price, o.payment_method, o.payment_status, u.college_id AS username, u.full_name, u.role 
+        SELECT o.id, o.token_number, o.pickup_time, o.status, o.total_price, o.payment_method, o.payment_status, LOWER(u.role) AS role,
+               u.name AS full_name, 
+               COALESCE(t.college_id, s.college_id) AS username
         FROM orders o 
-        JOIN users u ON o.user_id = u.id 
+        JOIN users u ON o.user_id = u.user_id 
+        LEFT JOIN teachers t ON u.user_id = t.user_id AND u.role = 'TEACHER'
+        LEFT JOIN students s ON u.user_id = s.user_id AND u.role = 'STUDENT'
         WHERE o.status IN ('placed', 'accepted', 'preparing', 'ready')
         ORDER BY 
             o.pickup_time ASC, 
-            CASE WHEN u.role = 'teacher' THEN 0 ELSE 1 END ASC, 
+            CASE WHEN u.role = 'TEACHER' THEN 0 ELSE 1 END ASC, 
             o.created_at ASC
     ");
     $queueStmt->execute();

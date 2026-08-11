@@ -24,9 +24,14 @@ if ($orderId <= 0) {
 try {
     // 1. Fetch Order Details
     $stmt = $pdo->prepare("
-        SELECT o.*, u.username, u.role, u.email 
+        SELECT o.*, u.role, 
+               u.email AS email, 
+               COALESCE(s.college_id, t.college_id) AS username,
+               u.name AS full_name
         FROM orders o 
-        JOIN users u ON o.user_id = u.id 
+        JOIN users u ON o.user_id = u.user_id 
+        LEFT JOIN students s ON u.user_id = s.user_id AND u.role = 'STUDENT'
+        LEFT JOIN teachers t ON u.user_id = t.user_id AND u.role = 'TEACHER'
         WHERE o.id = ?
     ");
     $stmt->execute([$orderId]);
@@ -60,7 +65,8 @@ try {
         
         // Refund Wallet if paid via wallet
         if ($order['payment_method'] === 'wallet' && $order['payment_status'] === 'completed') {
-            $stmtRefund = $pdo->prepare("UPDATE users SET wallet_balance = wallet_balance + ? WHERE id = ?");
+            $walletTable = ($order['role'] === 'teacher') ? 'teachers' : 'students';
+            $stmtRefund = $pdo->prepare("UPDATE $walletTable SET wallet_balance = wallet_balance + ? WHERE user_id = ?");
             $stmtRefund->execute([$order['total_price'], $order['user_id']]);
             
             $stmtPayStatus = $pdo->prepare("UPDATE orders SET payment_status = 'refunded' WHERE id = ?");

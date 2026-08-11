@@ -22,9 +22,14 @@ if ($orderId <= 0) {
 try {
     // 1. Fetch Order and Customer details
     $stmt = $pdo->prepare("
-        SELECT o.*, u.college_id AS username, u.full_name, u.email, u.role 
+        SELECT o.*, u.role,
+               u.name AS full_name, 
+               COALESCE(t.college_id, s.college_id) AS username,
+               u.email AS email
         FROM orders o 
-        JOIN users u ON o.user_id = u.id 
+        JOIN users u ON o.user_id = u.user_id 
+        LEFT JOIN teachers t ON u.user_id = t.user_id AND u.role = 'TEACHER'
+        LEFT JOIN students s ON u.user_id = s.user_id AND u.role = 'STUDENT'
         WHERE o.id = ?
     ");
     $stmt->execute([$orderId]);

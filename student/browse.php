@@ -518,16 +518,20 @@ if (isset($_GET['ajax']) && $_GET['ajax'] == 1) {
     </div>
 </div><!-- end dominos-menu-col -->
 
-<!-- ═══════════ RIGHT: STICKY CART PANEL ═══════════ -->
+<!-- ═══════════ RIGHT: STICKY CART PANEL (DRAWER OVERLAY) ═══════════ -->
+<div class="cart-sidebar-backdrop" id="dominos-cart-backdrop" onclick="toggleDominosCartDrawer(false)"></div>
 <div class="dominos-cart-col">
     <div class="dominos-cart-panel" id="dominos-cart-panel">
         <!-- Header -->
-        <div class="dcp-header">
+        <div class="dcp-header d-flex justify-content-between align-items-center">
             <div class="dcp-header-title">
                 <i class="bi bi-bag-heart-fill"></i>
                 <span>Your Order</span>
             </div>
-            <span class="dcp-item-count" id="dcp-item-count">0 items</span>
+            <div class="d-flex align-items-center gap-2">
+                <span class="dcp-item-count" id="dcp-item-count">0 items</span>
+                <button type="button" class="btn-close btn-close-white" onclick="toggleDominosCartDrawer(false)" aria-label="Close"></button>
+            </div>
         </div>
 
         <!-- Empty State -->
@@ -733,9 +737,14 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 });
 </script>
+<!-- Floating Cart Button -->
+<button class="floating-cart-btn" id="floating-cart-btn" onclick="toggleDominosCartDrawer(true)" aria-label="View Cart">
+    <i class="bi bi-cart3"></i>
+    <span class="floating-cart-label">View Cart</span>
+    <span class="floating-cart-badge" id="floating-cart-badge">0</span>
+</button>
 
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>
-
 
 
 
