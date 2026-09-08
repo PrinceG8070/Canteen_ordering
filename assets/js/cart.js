@@ -4,31 +4,88 @@
  */
 
 window.cartState = window.cartState || {};
+window.pendingAddRequests = window.pendingAddRequests || {};
+window.pendingQtyUpdates = window.pendingQtyUpdates || {};
+
+const pendingAddRequests = window.pendingAddRequests;
+const pendingQtyUpdates = window.pendingQtyUpdates;
+
+function getCartApiUrl(params = '') {
+    const base = (typeof window !== 'undefined' && window.BASE_URL) ? window.BASE_URL : '../';
+    const cleanBase = base.endsWith('/') ? base : base + '/';
+    return cleanBase + 'api/cart_action.php' + (params ? (params.startsWith('?') ? params : '?' + params) : '');
+}
 
 /* ============================================================
-   FLOATING CART BUTTON (kept for non-menu pages, no-op on menu)
+   FLOATING CART BUTTON (kept for all customer pages)
    ============================================================ */
 
 /**
- * Show or hide the floating "View Cart" button and update its count badge.
- * @param {number} cartCount
+ * Handle clicking on the floating cart button
+ * If Domino's drawer exists on the page (e.g. browse.php), open it;
+ * otherwise navigate directly to the cart page.
  */
-function syncFloatingCart(cartCount) {
+function handleFloatingCartClick() {
+    if (document.getElementById('dominos-cart-panel')) {
+        toggleDominosCartDrawer(true);
+    } else {
+        const base = (typeof window !== 'undefined' && window.BASE_URL) ? window.BASE_URL : '../';
+        const cleanBase = base.endsWith('/') ? base : base + '/';
+        const role = (typeof window !== 'undefined' && window.USER_ROLE) ? window.USER_ROLE : 'student';
+        window.location.href = cleanBase + role + '/cart.php';
+    }
+}
+
+/**
+ * Show or hide the floating "View Cart" button and update all count badges and total price.
+ * @param {number} cartCount
+ * @param {number|null} total
+ */
+function syncFloatingCart(cartCount, total = null) {
+    const count = parseInt(cartCount) || 0;
     const floatBtn   = document.getElementById('floating-cart-btn');
     const floatBadge = document.getElementById('floating-cart-badge');
-    const count = parseInt(cartCount) || 0;
+    const floatTotal = document.getElementById('floating-cart-total');
+    
+    if (floatBadge) {
+        floatBadge.textContent = count;
+        if (count > 0) {
+            floatBadge.classList.remove('d-none');
+        } else {
+            floatBadge.classList.add('d-none');
+        }
+    }
     if (floatBtn) {
-        if (floatBadge) floatBadge.textContent = count;
         if (count > 0) {
             floatBtn.classList.add('show');
         } else {
             floatBtn.classList.remove('show');
-            // Auto close drawer if it gets empty
             toggleDominosCartDrawer(false);
         }
     }
-    // Also refresh Domino's panel if present
-    refreshDominosCart();
+    
+    if (floatTotal && total !== null && total !== undefined) {
+        floatTotal.textContent = '₹' + parseFloat(total).toFixed(2);
+    }
+
+    // Sync Desktop & Mobile navbar badges
+    const badges = [document.getElementById('cart-badge'), document.getElementById('m-cart-badge')];
+    badges.forEach(badge => {
+        if (badge) {
+            badge.innerText = count;
+            if (count > 0) {
+                badge.classList.remove('d-none');
+            } else {
+                badge.classList.add('d-none');
+            }
+        }
+    });
+
+    // Sync Domino's cart header count
+    const countEl = document.getElementById('dcp-item-count');
+    if (countEl) {
+        countEl.textContent = count + (count === 1 ? ' item' : ' items');
+    }
 }
 
 /**
@@ -41,6 +98,7 @@ function toggleDominosCartDrawer(show) {
     if (!cartCol) return;
 
     if (show) {
+        refreshDominosCart();
         cartCol.classList.add('show');
         if (backdrop) backdrop.classList.add('show');
         document.body.style.overflow = 'hidden'; // prevent page scroll while drawer is open
@@ -69,7 +127,7 @@ function refreshDominosCart() {
     const footerEl = document.getElementById('dcp-footer');
     const countEl  = document.getElementById('dcp-item-count');
 
-    fetch('../api/cart_action.php?action=get')
+    fetch(getCartApiUrl('action=get'))
         .then(r => r.json())
         .then(response => {
             if (!response.success || !response.items || response.items.length === 0) {
@@ -78,31 +136,40 @@ function refreshDominosCart() {
                 if (itemsEl)  itemsEl.style.display   = 'none';
                 if (footerEl) footerEl.style.display  = 'none';
                 if (countEl)  countEl.textContent      = '0 items';
+                syncFloatingCart(0, 0);
                 return;
             }
 
-            // Show items
-            const totalQty = response.items.reduce((s, i) => s + i.quantity, 0);
-            if (countEl) countEl.textContent = totalQty + (totalQty === 1 ? ' item' : ' items');
+            // Calculate total quantity across all items
+            const totalQty = response.items.reduce((s, i) => s + (parseInt(i.quantity) || 0), 0);
+            
+            // Sync floating button, navbar badges, and drawer header with exact total quantity
+            syncFloatingCart(totalQty, response.total);
 
             let html = '';
             response.items.forEach(item => {
+                const safeName = escapeHtml(item.name);
                 html += `
                     <div class="dcp-item" id="dcp-item-${item.id}">
                         <div class="dcp-item-info">
-                            <span class="dcp-item-name">${item.name}</span>
-                            <span class="dcp-item-price">&#8377;${item.price.toFixed(2)}</span>
+                            <div class="d-flex align-items-center justify-content-between gap-2">
+                                <span class="dcp-item-name" title="${safeName}">${safeName}</span>
+                                <button type="button" class="cart-remove-btn" onclick="removeFromCart(${item.id})" aria-label="Remove ${safeName} from cart" title="Remove ${safeName}">
+                                    <i class="bi bi-x-lg"></i>
+                                </button>
+                            </div>
+                            <span class="dcp-item-price">&#8377;${parseFloat(item.price).toFixed(2)}</span>
                         </div>
                         <div class="dcp-item-controls">
-                            <button class="dcp-qty-btn" onclick="dcpUpdateQty(${item.id}, ${item.quantity - 1})" aria-label="Decrease">
-                                ${item.quantity === 1 ? '<i class="bi bi-trash3"></i>' : '<i class="bi bi-dash-lg"></i>'}
+                            <button class="dcp-qty-btn" onclick="dcpUpdateQty(${item.id}, ${item.quantity - 1}, this)" aria-label="Decrease quantity">
+                                <i class="bi bi-dash-lg"></i>
                             </button>
                             <span class="dcp-qty-val">${item.quantity}</span>
-                            <button class="dcp-qty-btn" onclick="dcpUpdateQty(${item.id}, ${item.quantity + 1})" aria-label="Increase">
+                            <button class="dcp-qty-btn" onclick="dcpUpdateQty(${item.id}, ${item.quantity + 1}, this)" aria-label="Increase quantity">
                                 <i class="bi bi-plus-lg"></i>
                             </button>
                         </div>
-                        <span class="dcp-item-total">&#8377;${item.total.toFixed(2)}</span>
+                        <span class="dcp-item-total">&#8377;${parseFloat(item.total).toFixed(2)}</span>
                     </div>
                 `;
             });
@@ -112,9 +179,25 @@ function refreshDominosCart() {
             const subtotalEl = document.getElementById('dcp-subtotal');
             const gstEl      = document.getElementById('dcp-gst');
             const totalEl    = document.getElementById('dcp-total');
-            if (subtotalEl) subtotalEl.textContent = '\u20B9' + response.subtotal.toFixed(2);
-            if (gstEl)      gstEl.textContent      = '\u20B9' + response.gst.toFixed(2);
-            if (totalEl)    totalEl.textContent     = '\u20B9' + response.total.toFixed(2);
+            if (subtotalEl) subtotalEl.textContent = '\u20B9' + parseFloat(response.subtotal).toFixed(2);
+            if (gstEl)      gstEl.textContent      = '\u20B9' + parseFloat(response.gst).toFixed(2);
+            if (totalEl)    totalEl.textContent     = '\u20B9' + parseFloat(response.total).toFixed(2);
+
+            // Dynamic wallet capacity check for sidebar cart selector
+            const dcpWalletOpt = document.getElementById('dcp-opt-wallet');
+            const dcpSelect = document.getElementById('dcp-payment-method');
+            if (dcpWalletOpt && typeof USER_WALLET_BALANCE !== 'undefined') {
+                if (USER_WALLET_BALANCE < response.total) {
+                    dcpWalletOpt.disabled = true;
+                    dcpWalletOpt.textContent = `College Wallet (Insufficient: ₹${USER_WALLET_BALANCE.toFixed(2)})`;
+                    if (dcpSelect && dcpSelect.value === 'wallet') {
+                        dcpSelect.value = 'upi';
+                    }
+                } else {
+                    dcpWalletOpt.disabled = false;
+                    dcpWalletOpt.textContent = `College Wallet (Bal: ₹${USER_WALLET_BALANCE.toFixed(2)})`;
+                }
+            }
 
             // Show panel
             if (emptyEl)  emptyEl.style.display  = 'none';
@@ -128,30 +211,55 @@ function refreshDominosCart() {
  * Handle qty change from inside the Domino's cart panel.
  * @param {number} itemId
  * @param {number} qty
+ * @param {HTMLElement|null} btn
  */
-function dcpUpdateQty(itemId, qty) {
-    updateItemQty(itemId, qty);
-    // Panel will auto-refresh via the updateItemQty -> syncFloatingCart -> refreshDominosCart chain
+function dcpUpdateQty(itemId, qty, btn = null) {
+    if (window.event) {
+        window.event.stopPropagation();
+    }
+    const targetBtn = btn || (window.event ? window.event.currentTarget : null);
+    updateItemQty(itemId, qty, targetBtn);
 }
 
-// Initialise Domino's cart panel on page load
 document.addEventListener('DOMContentLoaded', function() {
-    refreshDominosCart();
+    // Intercept all navbar cart link clicks if on browse page (opens drawer instead of full page navigation)
+    document.querySelectorAll('a[aria-label="View shopping cart"], a.mobile-header-cart').forEach(function(cartLink) {
+        if (document.getElementById('dominos-cart-panel')) {
+            cartLink.addEventListener('click', function(e) {
+                e.preventDefault();
+                toggleDominosCartDrawer(true);
+            });
+        }
+    });
 
-    // Intercept navbar cart link clicks if on browse page
-    const navbarCartBtn = document.querySelector('a[aria-label="View shopping cart"]');
-    if (navbarCartBtn && document.getElementById('dominos-cart-panel')) {
-        navbarCartBtn.addEventListener('click', function(e) {
-            e.preventDefault();
-            toggleDominosCartDrawer(true);
+    // Handle Domino's cart drawer direct checkout submission
+    const dcpForm = document.getElementById('dcp-checkout-form');
+    if (dcpForm) {
+        dcpForm.addEventListener('submit', function(e) {
+            const btn = document.getElementById('dcp-checkout-submit-btn');
+            if (btn) {
+                if (btn.disabled) {
+                    e.preventDefault();
+                    return false;
+                }
+                btn.disabled = true;
+                btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Processing Order...';
+            }
         });
     }
 
-    // Initialize floating cart display based on initial state
-    const badge = document.getElementById('cart-badge');
-    if (badge) {
-        const initialCount = parseInt(badge.innerText) || 0;
-        syncFloatingCart(initialCount);
+    // Initialize cart state and badges based on current page
+    if (document.getElementById('dominos-cart-panel')) {
+        refreshDominosCart();
+    } else {
+        fetch(getCartApiUrl('action=get'))
+            .then(r => r.json())
+            .then(response => {
+                if (response.success) {
+                    syncFloatingCart(response.cart_count, response.total);
+                }
+            })
+            .catch(err => console.error('Init cart sync error:', err));
     }
 });
 
@@ -198,7 +306,7 @@ function loadSidebarCartItems() {
         </div>
     `;
 
-    fetch('../api/cart_action.php?action=get')
+    fetch(getCartApiUrl('action=get'))
         .then(r => r.json())
         .then(response => {
             if (!response.success || !response.items || response.items.length === 0) {
@@ -216,29 +324,32 @@ function loadSidebarCartItems() {
             let html = '';
             response.items.forEach(item => {
                 const imgSrc = getProductImageUrlJS(item.image_path);
+                const safeName = escapeHtml(item.name);
                 html += `
                     <div class="cart-sidebar-item" id="sidebar-item-${item.id}">
                         <div class="cart-sidebar-item-info">
-                            <img src="${imgSrc}" alt="${item.name}" class="cart-sidebar-item-img">
-                            <div>
-                                <span class="cart-sidebar-item-name">${item.name}</span>
-                                <span class="cart-sidebar-item-price">₹${item.price.toFixed(2)} each</span>
+                            <img src="${imgSrc}" alt="${safeName}" class="cart-sidebar-item-img">
+                            <div class="w-100 min-w-0">
+                                <div class="d-flex align-items-center justify-content-between gap-2">
+                                    <span class="cart-sidebar-item-name">${safeName}</span>
+                                    <button type="button" class="cart-remove-btn" onclick="removeFromCart(${item.id})" aria-label="Remove ${safeName} from cart" title="Remove ${safeName}">
+                                        <i class="bi bi-x-lg"></i>
+                                    </button>
+                                </div>
+                                <span class="cart-sidebar-item-price">₹${parseFloat(item.price).toFixed(2)} each</span>
                             </div>
                         </div>
                         <div class="cart-sidebar-item-controls">
                             <div class="qty-control">
-                                <button class="qty-btn" onclick="updateSidebarCartQty(${item.id}, ${item.quantity - 1})" aria-label="Decrease">
+                                <button class="qty-btn" onclick="updateSidebarCartQty(${item.id}, ${item.quantity - 1}, this)" aria-label="Decrease quantity">
                                     <i class="bi bi-dash-lg"></i>
                                 </button>
                                 <span class="qty-value">${item.quantity}</span>
-                                <button class="qty-btn" onclick="updateSidebarCartQty(${item.id}, ${item.quantity + 1})" aria-label="Increase">
+                                <button class="qty-btn" onclick="updateSidebarCartQty(${item.id}, ${item.quantity + 1}, this)" aria-label="Increase quantity">
                                     <i class="bi bi-plus-lg"></i>
                                 </button>
                             </div>
-                            <span class="cart-sidebar-item-total">₹${item.total.toFixed(2)}</span>
-                            <button class="btn btn-link btn-sm p-0" style="color: var(--danger);" onclick="updateSidebarCartQty(${item.id}, 0)" aria-label="Remove">
-                                <i class="bi bi-trash3"></i>
-                            </button>
+                            <span class="cart-sidebar-item-total">₹${parseFloat(item.total).toFixed(2)}</span>
                         </div>
                     </div>
                 `;
@@ -247,7 +358,7 @@ function loadSidebarCartItems() {
 
             // Update subtotal
             const subtotalEl = document.getElementById('sidebar-subtotal');
-            if (subtotalEl) subtotalEl.textContent = '₹' + response.subtotal.toFixed(2);
+            if (subtotalEl) subtotalEl.textContent = '₹' + parseFloat(response.subtotal).toFixed(2);
 
             if (summary) summary.classList.remove('d-none');
         })
@@ -261,16 +372,55 @@ function loadSidebarCartItems() {
  * Update a cart item quantity from inside the sidebar, then reload sidebar.
  * @param {number} itemId
  * @param {number} qty
+ * @param {HTMLElement|null} btn
  */
-function updateSidebarCartQty(itemId, qty) {
-    // Optimistic disable of buttons to prevent double-clicks
-    updateItemQty(itemId, qty);
-    setTimeout(loadSidebarCartItems, 350);
+function updateSidebarCartQty(itemId, qty, btn = null) {
+    if (window.event) {
+        window.event.stopPropagation();
+    }
+    const targetBtn = btn || (window.event ? window.event.currentTarget : null);
+    updateItemQty(itemId, qty, targetBtn);
 }
 
 /* ============================================================
-   CARD UI SYNC
+   FUNCTIONAL CART STATE STORE & UI SYNC
    ============================================================ */
+
+/**
+ * Functional state setter for cart state.
+ * Guarantees that state calculations are based on the latest prior cart state.
+ * @param {function(Object): Object|Object} updater
+ * @return {Object} updatedCart
+ */
+function setCartState(updater) {
+    const previousCart = Object.assign({}, window.cartState || {});
+    const updatedCart = (typeof updater === 'function') ? updater(previousCart) : updater;
+    window.cartState = updatedCart || {};
+    return window.cartState;
+}
+
+/**
+ * Functional Add to Cart state helper.
+ * If product does not exist: quantity = 1
+ * If product already exists: quantity = previousQuantity + 1
+ * @param {number} itemId
+ * @param {number} delta
+ * @return {Object}
+ */
+function applyAddToCartState(itemId, delta = 1) {
+    return setCartState(previousCart => {
+        const nextCart = Object.assign({}, previousCart);
+        const prevQty = parseInt(nextCart[itemId], 10) || 0;
+        const addAmount = parseInt(delta, 10) || 1;
+        
+        if (prevQty <= 0) {
+            nextCart[itemId] = addAmount;
+        } else {
+            nextCart[itemId] = prevQty + addAmount;
+        }
+        return nextCart;
+    });
+}
 
 /**
  * Sync window.cartState after a card quantity changes.
@@ -278,11 +428,16 @@ function updateSidebarCartQty(itemId, qty) {
  * @param {number} qty
  */
 function updateCardQtyUI(itemId, qty) {
-    if (qty > 0) {
-        window.cartState[itemId] = qty;
-    } else {
-        delete window.cartState[itemId];
-    }
+    const numericQty = parseInt(qty, 10) || 0;
+    setCartState(previousCart => {
+        const nextCart = Object.assign({}, previousCart);
+        if (numericQty > 0) {
+            nextCart[itemId] = numericQty;
+        } else {
+            delete nextCart[itemId];
+        }
+        return nextCart;
+    });
 }
 
 /* ============================================================
@@ -333,32 +488,52 @@ function addSelectedToCart(itemId) {
  * Update the quantity of an item in cart (also handles remove when qty=0).
  * @param {number} itemId
  * @param {number} qty
+ * @param {HTMLElement|null} btnElement
  */
-function updateItemQty(itemId, qty) {
-    if (qty < 0) return;
-    ajaxPost('../api/cart_action.php', {
+function updateItemQty(itemId, qty, btnElement = null) {
+    const id = parseInt(itemId, 10);
+    if (!id || id <= 0 || qty < 0) return;
+    
+    if (pendingQtyUpdates[id] || pendingAddRequests[id]) {
+        return;
+    }
+    pendingQtyUpdates[id] = true;
+
+    if (btnElement) {
+        if (btnElement.disabled !== undefined) btnElement.disabled = true;
+        btnElement.style.pointerEvents = 'none';
+    }
+
+    ajaxPost(getCartApiUrl(), {
         action: 'update',
-        item_id: itemId,
+        item_id: id,
         quantity: qty
     }, function(response) {
+        setTimeout(() => { 
+            delete pendingQtyUpdates[id];
+            if (btnElement) {
+                if (btnElement.disabled !== undefined) btnElement.disabled = false;
+                btnElement.style.pointerEvents = '';
+            }
+        }, 300);
+
         if (response.success) {
             // Sync state
             if (response.cart) window.cartState = response.cart;
-            updateCardQtyUI(itemId, qty);
+            updateCardQtyUI(id, qty);
 
-            // Navbar badge
-            const badge = document.getElementById('cart-badge');
-            if (badge) {
-                if (response.cart_count > 0) {
-                    badge.innerText = response.cart_count;
-                    badge.classList.remove('d-none');
-                } else {
-                    badge.classList.add('d-none');
-                }
+            // Floating cart button and navbar badges
+            syncFloatingCart(response.cart_count, response.total);
+
+            // Refresh Domino's panel if present
+            if (document.getElementById('dominos-cart-panel')) {
+                refreshDominosCart();
             }
 
-            // Floating cart button
-            syncFloatingCart(response.cart_count);
+            // Refresh Sidebar drawer if present and open
+            if (document.getElementById('cartSidebar') && document.getElementById('cartSidebar').classList.contains('show')) {
+                loadSidebarCartItems();
+            }
 
             // Full cart page (if open)
             if (document.getElementById('cart-items-list')) {
@@ -367,6 +542,14 @@ function updateItemQty(itemId, qty) {
         } else {
             showToast('Stock Issue', response.message, 'danger');
         }
+    }, function(err) {
+        setTimeout(() => { 
+            delete pendingQtyUpdates[id];
+            if (btnElement) {
+                if (btnElement.disabled !== undefined) btnElement.disabled = false;
+                btnElement.style.pointerEvents = '';
+            }
+        }, 300);
     });
 }
 
@@ -374,34 +557,94 @@ function updateItemQty(itemId, qty) {
  * Add an item to the cart (keeps user on menu page).
  * @param {number} itemId
  * @param {number} quantity
+ * @param {HTMLElement|null} btnElement
  */
-function addToCart(itemId, quantity = 1) {
-    ajaxPost('../api/cart_action.php', {
+/**
+ * Add an item to the cart (keeps user on menu page).
+ * @param {number} itemId
+ * @param {number} quantity
+ * @param {HTMLElement|null} btnElement
+ */
+window.lastAddToCartTimestamp = window.lastAddToCartTimestamp || {};
+
+function addToCart(itemId, quantity = 1, btnElement = null) {
+    const id = parseInt(itemId, 10);
+    if (!id || id <= 0) return;
+
+    const now = Date.now();
+    if (window.lastAddToCartTimestamp[id] && (now - window.lastAddToCartTimestamp[id] < 1000)) {
+        return;
+    }
+
+    // Check module locks and element-level busy flags to prevent duplicate concurrent triggers
+    if (window.pendingAddRequests[id] || window.pendingQtyUpdates[id]) {
+        return;
+    }
+
+    window.lastAddToCartTimestamp[id] = now;
+    window.pendingAddRequests[id] = true;
+
+    // Lock all matching add buttons on the page for this item to prevent dual-triggering
+    const matchingBtns = Array.from(document.querySelectorAll(`[onclick*="buyNow(${id},"], [onclick*="addToCart(${id},"]`));
+    if (btnElement && !matchingBtns.includes(btnElement)) {
+        matchingBtns.push(btnElement);
+    }
+
+    matchingBtns.forEach(b => {
+        if (b.dataset) b.dataset.busy = 'true';
+        if (b.disabled !== undefined) b.disabled = true;
+        b.style.pointerEvents = 'none';
+    });
+
+    ajaxPost(getCartApiUrl(), {
         action: 'add',
-        item_id: itemId,
+        item_id: id,
         quantity: quantity
     }, function(response) {
+        setTimeout(() => {
+            delete window.pendingAddRequests[id];
+            matchingBtns.forEach(b => {
+                if (b.dataset) delete b.dataset.busy;
+                if (b.disabled !== undefined) b.disabled = false;
+                b.style.pointerEvents = '';
+            });
+        }, 400);
+
         if (response.success) {
             showToast('Added!', response.message, 'success');
 
-            // Sync state
-            if (response.cart) window.cartState = response.cart;
-            const actualQty = response.cart ? (response.cart[itemId] || 0) : quantity;
-            updateCardQtyUI(itemId, actualQty);
+            // 1. Authoritative Cart State Update (Exactly ONCE)
+            setCartState(response.cart || {});
 
-            // Navbar badge
-            const badge = document.getElementById('cart-badge');
-            if (badge) {
-                badge.innerText = response.cart_count;
-                badge.classList.remove('d-none');
+            // 2. Authoritative UI Badge & Floating Cart Sync
+            syncFloatingCart(response.cart_count, response.total);
+
+            // 3. Refresh Domino's drawer if present on page
+            if (document.getElementById('dominos-cart-panel')) {
+                refreshDominosCart();
             }
 
-            // Floating cart button — show it, do NOT open drawer
-            syncFloatingCart(response.cart_count);
+            // 4. Refresh Sidebar drawer if present and open
+            if (document.getElementById('cartSidebar') && document.getElementById('cartSidebar').classList.contains('show')) {
+                loadSidebarCartItems();
+            }
 
+            // 5. Full cart page (if open)
+            if (document.getElementById('cart-items-list')) {
+                loadCartDetails();
+            }
         } else {
             showToast('Unable to Add', response.message, 'danger');
         }
+    }, function(err) {
+        setTimeout(() => {
+            delete window.pendingAddRequests[id];
+            matchingBtns.forEach(b => {
+                if (b.dataset) delete b.dataset.busy;
+                if (b.disabled !== undefined) b.disabled = false;
+                b.style.pointerEvents = '';
+            });
+        }, 400);
     });
 }
 
@@ -410,29 +653,81 @@ function addToCart(itemId, quantity = 1) {
  * @param {number} itemId
  */
 function removeFromCart(itemId) {
-    ajaxPost('../api/cart_action.php', {
+    const id = parseInt(itemId, 10);
+    if (!id || id <= 0) return;
+
+    if (window.pendingQtyUpdates[id] || window.pendingAddRequests[id]) return;
+    window.pendingQtyUpdates[id] = true;
+
+    ajaxPost(getCartApiUrl(), {
         action: 'remove',
-        item_id: itemId
+        item_id: id
     }, function(response) {
+        setTimeout(() => { delete window.pendingQtyUpdates[id]; }, 250);
         if (response.success) {
             showToast('Removed', response.message, 'info');
-            updateCardQtyUI(itemId, 0);
+            if (response.cart) window.cartState = response.cart;
+            updateCardQtyUI(id, 0);
 
-            // Reload full cart page view
-            loadCartDetails();
+            // Floating cart button and navbar badges
+            syncFloatingCart(response.cart_count, response.total);
 
-            // Navbar badge
-            const badge = document.getElementById('cart-badge');
-            if (badge) {
-                if (response.cart_count > 0) {
-                    badge.innerText = response.cart_count;
-                } else {
-                    badge.classList.add('d-none');
-                }
+            // Refresh Domino's panel if present
+            if (document.getElementById('dominos-cart-panel')) {
+                refreshDominosCart();
             }
 
-            // Floating cart button
-            syncFloatingCart(response.cart_count);
+            // Refresh Sidebar drawer if present and open
+            if (document.getElementById('cartSidebar') && document.getElementById('cartSidebar').classList.contains('show')) {
+                loadSidebarCartItems();
+            }
+
+            // Reload full cart page view
+            if (document.getElementById('cart-items-list')) {
+                loadCartDetails();
+            }
+        }
+    }, function(err) {
+        setTimeout(() => { delete window.pendingQtyUpdates[itemId]; }, 250);
+    });
+}
+
+/**
+ * Reset / Clear the entire cart.
+ * @param {HTMLElement|null} btnElement
+ */
+function resetCart(btnElement = null) {
+    if (!confirm('Are you sure you want to reset and clear all items from your cart?')) {
+        return;
+    }
+    if (btnElement && btnElement.disabled !== undefined) {
+        btnElement.disabled = true;
+    }
+
+    ajaxPost(getCartApiUrl(), {
+        action: 'clear'
+    }, function(response) {
+        if (btnElement && btnElement.disabled !== undefined) {
+            btnElement.disabled = false;
+        }
+        if (response.success) {
+            showToast('Cart Cleared', 'Your cart has been reset.', 'info');
+            window.cartState = {};
+            syncFloatingCart(0, 0);
+
+            if (document.getElementById('dominos-cart-panel')) {
+                refreshDominosCart();
+            }
+            if (document.getElementById('cartSidebar') && document.getElementById('cartSidebar').classList.contains('show')) {
+                loadSidebarCartItems();
+            }
+            if (document.getElementById('cart-items-list')) {
+                loadCartDetails();
+            }
+        }
+    }, function(err) {
+        if (btnElement && btnElement.disabled !== undefined) {
+            btnElement.disabled = false;
         }
     });
 }
@@ -441,17 +736,32 @@ function removeFromCart(itemId) {
  * Alias used by cart.php page quantity steppers.
  * @param {number} itemId
  * @param {number} qty
+ * @param {HTMLElement|null} btn
  */
-function updateCartQty(itemId, qty) {
-    updateItemQty(itemId, qty);
+function updateCartQty(itemId, qty, btn = null) {
+    const ev = window.event;
+    if (ev) {
+        if (typeof ev.stopPropagation === 'function') ev.stopPropagation();
+    }
+    const targetBtn = btn || (ev ? (ev.currentTarget || ev.target) : null);
+    updateItemQty(itemId, qty, targetBtn);
 }
 
 /**
- * Direct purchase – delegates to addToCart (no page redirect).
+ * Direct purchase – delegates to addToCart with event stoppage.
  * @param {number} itemId
+ * @param {HTMLElement|null} btn
+ * @param {Event|null} event
  */
-function buyNow(itemId) {
-    addToCart(itemId, 1);
+function buyNow(itemId, btn = null, event = null) {
+    const ev = event || window.event;
+    if (ev) {
+        if (typeof ev.preventDefault === 'function') ev.preventDefault();
+        if (typeof ev.stopPropagation === 'function') ev.stopPropagation();
+        if (typeof ev.stopImmediatePropagation === 'function') ev.stopImmediatePropagation();
+    }
+    const targetBtn = btn || (ev ? (ev.currentTarget || ev.target) : null);
+    addToCart(itemId, 1, targetBtn);
 }
 
 /* ============================================================
@@ -462,10 +772,10 @@ function loadCartDetails() {
     const itemsContainer = document.getElementById('cart-items-list');
     if (!itemsContainer) return;
 
-    fetch('../api/cart_action.php?action=get')
+    fetch(getCartApiUrl('action=get'))
         .then(r => r.json())
         .then(response => {
-            if (!response.success || response.items.length === 0) {
+            if (!response.success || !response.items || response.items.length === 0) {
                 itemsContainer.innerHTML = `
                     <div class="text-center py-5 text-secondary">
                         <i class="bi bi-cart-x text-muted" style="font-size: 3rem;"></i>
@@ -484,29 +794,30 @@ function loadCartDetails() {
 
             let html = '';
             response.items.forEach(item => {
+                const safeName = escapeHtml(item.name);
                 html += `
-                    <div class="cart-item-row">
+                    <div class="cart-item-row" id="cart-item-${item.id}">
                         <!-- Thumbnail -->
-                        <img src="${getProductImageUrlJS(item.image_path)}" alt="${item.name}" class="cart-item-thumb">
+                        <img src="${getProductImageUrlJS(item.image_path)}" alt="${safeName}" class="cart-item-thumb">
                         <!-- Info -->
                         <div class="cart-item-info">
-                            <span class="cart-item-name">${item.name}</span>
-                            <span class="cart-item-meta">&#8377;${item.price.toFixed(2)} &bull; <i class="bi bi-clock" style="font-size:10px;"></i> ${item.prep_time}m</span>
+                            <span class="cart-item-name">${safeName}</span>
+                            <span class="cart-item-meta">&#8377;${parseFloat(item.price).toFixed(2)} &bull; <i class="bi bi-clock" style="font-size:10px;"></i> ${item.prep_time}m</span>
                         </div>
                         <!-- Qty stepper -->
                         <div class="cart-item-stepper">
-                            <button class="cart-stepper-btn" onclick="updateCartQty(${item.id}, ${item.quantity - 1})" aria-label="Decrease">
-                                ${item.quantity === 1 ? '<i class="bi bi-trash3" style="font-size:11px;"></i>' : '<i class="bi bi-dash-lg" style="font-size:11px;"></i>'}
+                            <button class="cart-stepper-btn" onclick="updateCartQty(${item.id}, ${item.quantity - 1}, this)" aria-label="Decrease quantity">
+                                <i class="bi bi-dash-lg" style="font-size:11px;"></i>
                             </button>
                             <span class="cart-stepper-val">${item.quantity}</span>
-                            <button class="cart-stepper-btn" onclick="updateCartQty(${item.id}, ${item.quantity + 1})" aria-label="Increase">
+                            <button class="cart-stepper-btn" onclick="updateCartQty(${item.id}, ${item.quantity + 1}, this)" aria-label="Increase quantity">
                                 <i class="bi bi-plus-lg" style="font-size:11px;"></i>
                             </button>
                         </div>
                         <!-- Line total -->
-                        <span class="cart-item-total">&#8377;${item.total.toFixed(2)}</span>
+                        <span class="cart-item-total">&#8377;${parseFloat(item.total).toFixed(2)}</span>
                         <!-- Remove -->
-                        <button class="cart-item-remove" onclick="removeFromCart(${item.id})" aria-label="Remove item">
+                        <button type="button" class="cart-remove-btn" onclick="removeFromCart(${item.id})" aria-label="Remove ${safeName} from cart" title="Remove ${safeName}">
                             <i class="bi bi-x-lg"></i>
                         </button>
                     </div>
@@ -514,11 +825,11 @@ function loadCartDetails() {
             });
             itemsContainer.innerHTML = html;
 
-            document.getElementById('bill-subtotal').innerText = '₹' + response.subtotal.toFixed(2);
-            document.getElementById('bill-discount').innerText = '-₹' + response.discount.toFixed(2);
+            document.getElementById('bill-subtotal').innerText = '₹' + parseFloat(response.subtotal).toFixed(2);
+            document.getElementById('bill-discount').innerText = '-₹' + parseFloat(response.discount).toFixed(2);
             const gstEl = document.getElementById('bill-gst');
-            if (gstEl) gstEl.innerText = '₹' + response.gst.toFixed(2);
-            document.getElementById('bill-total').innerText = '₹' + response.total.toFixed(2);
+            if (gstEl) gstEl.innerText = '₹' + parseFloat(response.gst).toFixed(2);
+            document.getElementById('bill-total').innerText = '₹' + parseFloat(response.total).toFixed(2);
 
             const couponInput = document.getElementById('coupon-code');
             const couponBtn   = document.getElementById('coupon-btn');
@@ -542,7 +853,7 @@ function loadCartDetails() {
 
 function applyCoupon() {
     const code = document.getElementById('coupon-code').value;
-    ajaxPost('../api/cart_action.php', { action: 'apply_coupon', coupon_code: code }, function(response) {
+    ajaxPost(getCartApiUrl(), { action: 'apply_coupon', coupon_code: code }, function(response) {
         if (response.success) {
             showToast('Coupon Applied!', response.message, 'success');
             loadCartDetails();
@@ -553,7 +864,7 @@ function applyCoupon() {
 }
 
 function removeCoupon() {
-    ajaxPost('../api/cart_action.php', { action: 'remove_coupon' }, function(response) {
+    ajaxPost(getCartApiUrl(), { action: 'remove_coupon' }, function(response) {
         if (response.success) {
             showToast('Coupon Removed', response.message, 'info');
             loadCartDetails();
@@ -590,4 +901,4 @@ function getProductImageUrlJS(imagePath) {
         'chocolate_shake.jpg':  'https://images.unsplash.com/photo-1572490122747-3968b75cc699?auto=format&fit=crop&w=500&q=80'
     };
     return unsplashMappings[imagePath] || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=500&q=80';
-}
+}

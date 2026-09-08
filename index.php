@@ -49,8 +49,8 @@ $categoryDescriptions = [
     <!-- Google Fonts: Poppins & Inter -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <!-- Core Custom Styles -->
-    <link rel="stylesheet" href="assets/css/style.css?v=1.4">
-    <link rel="stylesheet" href="assets/css/dark-mode.css?v=1.4">
+    <link rel="stylesheet" href="assets/css/style.css?v=4.2">
+    <link rel="stylesheet" href="assets/css/dark-mode.css?v=4.2">
 </head>
 <body>
 
@@ -59,8 +59,8 @@ $categoryDescriptions = [
         <div class="container d-flex align-items-center justify-content-between">
 
             <!-- Left: Logo + Name + Tagline -->
-            <a href="index.php" class="yg-brand text-decoration-none d-flex align-items-center gap-3">
-                <img src="assets/images/logo.png" alt="YummyGo Logo" style="width:40px;height:40px;object-fit:contain;flex-shrink:0;border-radius:50%;">
+            <a href="index.php" class="yg-brand text-decoration-none d-flex align-items-center gap-2 gap-sm-3">
+                <img src="assets/images/logo.png" alt="YummyGo Logo" class="yg-logo">
                 <div class="d-flex flex-column lh-1">
                     <span class="yg-brand-name">YummyGo</span>
                     <span class="yg-brand-tagline d-none d-sm-block">Your Favorite Snack Stop</span>
@@ -68,7 +68,7 @@ $categoryDescriptions = [
             </a>
 
             <!-- Right: Theme toggle + CTA -->
-            <div class="d-flex align-items-center gap-3">
+            <div class="d-flex align-items-center gap-2 gap-sm-3">
                 <!-- Cart icon (only visible for student/teacher if logged in) -->
                 <?php if (isLoggedIn() && $_SESSION['user_role'] !== 'admin'): ?>
                     <?php
@@ -97,7 +97,7 @@ $categoryDescriptions = [
                 }
                 ?>
                 <a href="<?php echo $ctaUrl; ?>" class="btn-order-now-header d-flex align-items-center justify-content-center gap-2">
-                    <i class="bi bi-bag-plus-fill"></i> <?php echo $ctaLabel; ?>
+                    <i class="bi bi-bag-plus-fill"></i> <span class="d-none d-md-inline"><?php echo $ctaLabel; ?></span>
                 </a>
 
                 <!-- Theme Toggle Button -->
@@ -194,10 +194,11 @@ $categoryDescriptions = [
                     <!-- Category Filter Buttons -->
                     <div class="d-flex flex-wrap justify-content-center gap-2" id="category-filter-buttons">
                         <button class="yg-btn yg-btn-outline active" data-filter="all">All</button>
-                        <button class="yg-btn yg-btn-outline" data-filter="Maggi">Maggi</button>
-                        <button class="yg-btn yg-btn-outline" data-filter="Snacks">Snacks</button>
-                        <button class="yg-btn yg-btn-outline" data-filter="Beverages">Beverages</button>
-                        <button class="yg-btn yg-btn-outline" data-filter="Desserts">Desserts</button>
+                        <?php foreach ($categoriesList as $cat): ?>
+                            <?php if (!empty($menuItemsByCategory[$cat['id']])): ?>
+                                <button class="yg-btn yg-btn-outline" data-filter="<?php echo (int)$cat['id']; ?>"><?php echo sanitize($cat['name']); ?></button>
+                            <?php endif; ?>
+                        <?php endforeach; ?>
                     </div>
                 </div>
             </div>
@@ -212,7 +213,7 @@ $categoryDescriptions = [
                     if (empty($items)) continue;
                     $desc = $categoryDescriptions[$catId] ?? '';
                     ?>
-                    <div class="yg-category-section" data-category-name="<?php echo sanitize($catName); ?>" id="cat-section-<?php echo $catId; ?>">
+                    <div class="yg-category-section" data-category-id="<?php echo $catId; ?>" data-category-name="<?php echo sanitize($catName); ?>" id="cat-section-<?php echo $catId; ?>">
                         <div class="yg-category-header mb-4">
                             <span class="yg-category-badge">
                                 <?php echo sanitize($catName); ?>
@@ -416,23 +417,13 @@ $categoryDescriptions = [
             const filterVal = activeBtn ? activeBtn.getAttribute('data-filter') : 'all';
 
             categorySections.forEach(section => {
-                const categoryName = section.getAttribute('data-category-name');
+                const sectionCatId = section.getAttribute('data-category-id');
+                const categoryName = (section.getAttribute('data-category-name') || '').toLowerCase();
                 const cards = section.querySelectorAll('.product-card-col');
                 let visibleCardsCount = 0;
 
                 // Determine if category matches the active tab filter
-                let categoryMatchesFilter = false;
-                if (filterVal === 'all') {
-                    categoryMatchesFilter = true;
-                } else if (filterVal === 'Maggi' && categoryName === 'Maggi Specials') {
-                    categoryMatchesFilter = true;
-                } else if (filterVal === 'Snacks' && categoryName === 'Crunchy Bites') {
-                    categoryMatchesFilter = true;
-                } else if (filterVal === 'Beverages' && (categoryName === 'Hot Beverages' || categoryName === 'Cold Drinks')) {
-                    categoryMatchesFilter = true;
-                } else if (filterVal === 'Desserts' && categoryName === 'Desserts') {
-                    categoryMatchesFilter = true;
-                }
+                let categoryMatchesFilter = (filterVal === 'all' || filterVal === sectionCatId || categoryName === filterVal.toLowerCase());
 
                 cards.forEach(card => {
                     const productName = card.getAttribute('data-product-name');

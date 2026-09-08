@@ -118,21 +118,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 // Handle deletion
 if (isset($_GET['delete'])) {
-    $delId = (int)$_GET['delete'];
-    try {
-        // Find item name for log
-        $stmt = $pdo->prepare("SELECT name FROM menu_items WHERE id = ?");
-        $stmt->execute([$delId]);
-        $delItem = $stmt->fetch();
-        
-        if ($delItem) {
-            $stmt = $pdo->prepare("DELETE FROM menu_items WHERE id = ?");
+    if (!isset($_GET['csrf_token']) || !validateCSRFToken($_GET['csrf_token'])) {
+        $error = "CSRF Token validation failed.";
+    } else {
+        $delId = (int)$_GET['delete'];
+        try {
+            // Find item name for log
+            $stmt = $pdo->prepare("SELECT name FROM menu_items WHERE id = ?");
             $stmt->execute([$delId]);
-            $success = "Menu item deleted successfully.";
-            logAudit($pdo, $_SESSION['user_id'], "Deleted menu item: " . $delItem['name']);
+            $delItem = $stmt->fetch();
+            
+            if ($delItem) {
+                $stmt = $pdo->prepare("DELETE FROM menu_items WHERE id = ?");
+                $stmt->execute([$delId]);
+                $success = "Menu item deleted successfully.";
+                logAudit($pdo, $_SESSION['user_id'], "Deleted menu item: " . $delItem['name']);
+            }
+        } catch (PDOException $e) {
+            $error = "Cannot delete item. It may be linked to previous orders.";
         }
-    } catch (PDOException $e) {
-        $error = "Cannot delete item. It may be linked to previous orders.";
     }
 }
 
@@ -245,7 +249,7 @@ try {
                                                 onclick='openEditModal(<?php echo json_encode($item); ?>)'>
                                             Edit
                                         </button>
-                                        <a href="menu.php?delete=<?php echo $item['id']; ?>" class="yg-btn yg-btn-outline btn-sm py-1 px-3 border-danger" style="font-size: 12px; border-radius: 8px; color: #EF4444 !important;" onclick="return confirm('Delete this menu item?');">Delete</a>
+                                        <a href="menu.php?delete=<?php echo $item['id']; ?>&csrf_token=<?php echo getCSRFToken(); ?>" class="yg-btn yg-btn-outline btn-sm py-1 px-3 border-danger" style="font-size: 12px; border-radius: 8px; color: #EF4444 !important;" onclick="return confirm('Delete this menu item?');">Delete</a>
                                     </div>
                                 </td>
                             </tr>

@@ -33,8 +33,14 @@ if ($isSessionPathWritable) {
 }
 */
 
-// Start session if not already started
+// Start session with robust, persistent 24-hour cookie parameters if not already started
 if (session_status() === PHP_SESSION_NONE) {
+    session_set_cookie_params([
+        'lifetime' => 86400, // 24 Hours persistence across refreshes
+        'path' => '/',
+        'httponly' => true,
+        'samesite' => 'Lax'
+    ]);
     session_start();
 }
 

@@ -10,13 +10,16 @@ requireRole(['student', 'teacher']);
 
 $userId = $_SESSION['user_id'];
 
-// Helper function to render a food card matching Phase 5 specifications
+// Helper function to render a food card matching specifications
 function renderFoodCard($item, $cartQty, $isSoldOut) {
     $badgesHtml = '';
     if ($item['is_veg']) {
         $badgesHtml .= '<span class="food-badge food-badge-veg">Veg</span>';
     } else {
         $badgesHtml .= '<span class="food-badge food-badge-nonveg">Non-Veg</span>';
+    }
+    if (isset($item['category_name']) && $item['category_name']) {
+        $badgesHtml .= '<span class="food-badge food-badge-category">' . sanitize($item['category_name']) . '</span>';
     }
     if ($item['is_high_protein']) {
         $badgesHtml .= '<span class="food-badge food-badge-protein">High Protein</span>';
@@ -26,9 +29,6 @@ function renderFoodCard($item, $cartQty, $isSoldOut) {
     }
     if ($item['rating'] >= 4.8) {
         $badgesHtml .= '<span class="food-badge food-badge-bestseller">Bestseller</span>';
-    }
-    if (isset($item['category_name']) && $item['category_name']) {
-        $badgesHtml .= '<span class="food-badge food-badge-category">' . sanitize($item['category_name']) . '</span>';
     }
 
     $favoritedClass = $item['is_favorited'] ? ' favorited' : '';
@@ -48,26 +48,26 @@ function renderFoodCard($item, $cartQty, $isSoldOut) {
             <span>SOLD OUT</span>
         </div>' : '';
 
-    // In favorites.php, we show a trash icon to remove from favorites instead of a star
+    $btnText = $isSoldOut ? 'Sold Out' : 'Add to Cart';
     $qtyControls = '
-        <button class="btn-add-to-cart-gradient" onclick="buyNow(' . $itemId . ')" ' . ($isSoldOut ? 'disabled' : '') . '>
-            Buy
+        <button type="button" class="btn-add-to-cart-yellow" onclick="buyNow(' . $itemId . ', this, event)" ' . ($isSoldOut ? 'disabled' : '') . ' aria-label="Add ' . $name . ' to cart" title="Add ' . $name . ' to cart">
+            <i class="bi bi-cart-plus"></i>
+            <span>' . $btnText . '</span>
         </button>';
 
     return '
-    <div class="food-card" id="fav-card-' . $itemId . '">
-        <button class="btn-favorite-circle" onclick="removeFavorite(this, ' . $itemId . ')" title="Remove from Favorites">
-            <i class="bi bi-trash text-danger" style="color: #EF4444 !important;"></i>
-        </button>
-
+    <div class="food-card" id="fav-card-' . $itemId . '" data-food-card-id="' . $itemId . '">
         <div class="food-card-img-container">
+            <button type="button" class="btn-favorite-circle favorited" data-favorite-id="' . $itemId . '" onclick="toggleFavorite(this, ' . $itemId . ', event); return false;" title="Remove ' . $name . ' from Favorites" aria-label="Remove ' . $name . ' from Favorites">
+                <i class="bi bi-star-fill text-warning"></i>
+            </button>
             <img src="' . getProductImageUrl($imgPath) . '" alt="' . $name . '" class="food-card-img" onload="this.classList.add(\'loaded\')" loading="lazy">
             ' . $soldOutOverlay . '
         </div>
 
         <div class="food-card-body">
             <div class="food-card-header">
-                <h3 class="food-card-title">' . $name . '</h3>
+                <h3 class="food-card-title" title="' . $name . '">' . $name . '</h3>
                 <span class="food-card-price">₹' . $price . '</span>
             </div>
             
@@ -90,7 +90,7 @@ function renderFoodCard($item, $cartQty, $isSoldOut) {
                 </div>
             </div>
 
-            <div id="qty-container-' . $itemId . '" class="mt-auto w-100">' . $qtyControls . '</div>
+            <div id="qty-container-' . $itemId . '" class="food-card-action-wrap">' . $qtyControls . '</div>
         </div>
     </div>';
 }
@@ -144,45 +144,9 @@ try {
     </div>
 </div>
 
-<script src="<?php echo BASE_URL; ?>assets/js/cart.js"></script>
 <script>
 window.cartState = <?php echo json_encode($_SESSION['cart'] ?? new stdClass()); ?>;
 </script>
-<script>
-function removeFavorite(btn, itemId) {
-    const formData = new FormData();
-    formData.append('toggle_favorite', '1');
-    formData.append('menu_item_id', itemId);
-    
-    fetch('browse.php', {
-        method: 'POST',
-        body: formData,
-        headers: {
-            'X-Requested-With': 'XMLHttpRequest'
-        }
-    })
-    .then(r => r.json())
-    .then(data => {
-        if (data.status === 'removed') {
-            showToast('Favorite Removed', 'Item removed from favorites.', 'info');
-            // Remove card from UI with fade transition
-            const card = document.getElementById('fav-card-' + itemId);
-            if (card) {
-                card.style.transition = 'opacity 0.3s ease';
-                card.style.opacity = '0';
-                setTimeout(() => {
-                    card.remove();
-                    // If no favorites left, reload page to show empty state
-                    const grid = document.getElementById('favorites-grid');
-                    if (grid && grid.querySelectorAll('.col-md-4').length === 0) {
-                        window.location.reload();
-                    }
-                }, 300);
-            }
-        }
-    })
-    .catch(err => console.error(err));
-}
-</script>
 
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>
+

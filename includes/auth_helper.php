@@ -17,7 +17,11 @@ require_once __DIR__ . '/db_connect.php';
  * @return bool
  */
 function isLoggedIn() {
-    return isset($_SESSION['user_id']) && isset($_SESSION['user_role']);
+    $loggedIn = isset($_SESSION['user_id']) && isset($_SESSION['user_role']);
+    if ($loggedIn && !isset($_SESSION['last_activity'])) {
+        $_SESSION['last_activity'] = time();
+    }
+    return $loggedIn;
 }
 
 /**
@@ -109,6 +113,14 @@ function getCSRFToken() {
         $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
     }
     return $_SESSION['csrf_token'];
+}
+
+/**
+ * Alias for getCSRFToken()
+ * @return string
+ */
+function generateCSRFToken() {
+    return getCSRFToken();
 }
 
 /**

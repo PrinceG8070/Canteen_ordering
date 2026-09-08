@@ -43,22 +43,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
         
-        // Recharge Wallet (Credits system)
-        elseif ($action === 'recharge_wallet') {
-            $amount = (float)($_POST['recharge_amount'] ?? 0);
-            if ($amount <= 0 || $amount > 5000) {
-                $error = "Please enter a valid recharge amount between ₹10 and ₹5,000.";
-            } else {
-                try {
-                    $stmt = $pdo->prepare("UPDATE teachers SET wallet_balance = wallet_balance + ? WHERE user_id = ?");
-                    $stmt->execute([$amount, $userId]);
-                    $success = "Successfully recharged ₹" . number_format($amount, 2) . " into your wallet!";
-                    logAudit($pdo, $userId, "Recharged wallet with credits: ₹" . $amount);
-                } catch (PDOException $e) {
-                    $error = "Failed to recharge wallet.";
-                }
-            }
-        }
         
         // Submit Food Review
         elseif ($action === 'submit_review') {
@@ -125,21 +109,21 @@ try {
 <?php require_once __DIR__ . '/../includes/navbar.php'; ?>
 
 <div class="container px-4">
-    <!-- Welcome banner (Teacher theme is slightly distinct, highlighting Priority Boost) -->
+    <!-- Welcome banner (Teacher Priority Queue) -->
     <div class="row g-4 mb-4">
         <div class="col-12">
-            <div class="card-glass p-4 bg-primary text-white" style="background: linear-gradient(135deg, #1e1b4b 0%, var(--primary) 100%);">
+            <div class="card-glass p-4">
                 <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
                     <div>
-                        <h2 class="fw-bold mb-1">Hello, Professor <?php echo sanitize($_SESSION['username']); ?>!</h2>
-                        <p class="mb-0 text-white-50"><i class="bi bi-lightning-charge text-warning me-1"></i>Teacher Priority Queue is Active. Your orders skip student lines for faster pickup.</p>
+                        <span class="badge bg-primary-subtle text-primary px-3 py-1.5 rounded-pill mb-2 fw-semibold">
+                            <i class="bi bi-lightning-charge-fill text-warning me-1"></i>Teacher Priority Queue Active
+                        </span>
+                        <h2 class="fw-bold mb-1 text-primary font-poppins">Hello, Professor <?php echo sanitize($_SESSION['username']); ?>!</h2>
+                        <p class="mb-0 text-secondary small">Your orders skip standard student lines for prioritized kitchen preparation and fast pickup.</p>
                     </div>
-                    <div class="bg-white bg-opacity-10 p-3 rounded border border-white border-opacity-15 text-center d-flex flex-column align-items-center justify-content-center">
-                        <span class="small text-white-50 uppercase d-block">Wallet Balance</span>
-                        <div class="d-flex align-items-center gap-2 mt-1">
-                            <h3 class="mb-0 fw-bold">₹<?php echo number_format($userWallet, 2); ?></h3>
-                            <button class="btn btn-sm btn-link text-white p-0 text-decoration-none" data-bs-toggle="modal" data-bs-target="#rechargeModal" title="Add Credits" style="font-size: 16px; line-height: 1;"><i class="bi bi-plus-circle-fill"></i></button>
-                        </div>
+                    <div class="p-3 rounded border text-center d-flex flex-column align-items-center justify-content-center" style="background: var(--bg-card); border-color: var(--border-color) !important; min-width: 150px;">
+                        <span class="small text-secondary fw-semibold text-uppercase d-block" style="font-size: 11px;">Wallet Balance</span>
+                        <h3 class="mb-0 fw-bold mt-1 text-success">₹<?php echo number_format($userWallet, 2); ?></h3>
                     </div>
                 </div>
             </div>
@@ -201,7 +185,7 @@ try {
                     </div>
                 <?php else: ?>
                     <div class="table-responsive">
-                        <table class="table align-middle">
+                        <table class="table align-middle responsive-card-table">
                             <thead>
                                 <tr>
                                     <th>Token</th>
@@ -214,15 +198,15 @@ try {
                             <tbody>
                                 <?php foreach ($pastOrders as $ord): ?>
                                     <tr>
-                                        <td><strong><?php echo $ord['token_number']; ?></strong></td>
-                                        <td><?php echo date('M d, Y h:i A', strtotime($ord['created_at'])); ?></td>
-                                        <td>₹<?php echo number_format($ord['total_price'], 2); ?></td>
-                                        <td>
+                                        <td data-label="Token"><strong><?php echo $ord['token_number']; ?></strong></td>
+                                        <td data-label="Date"><?php echo date('M d, Y h:i A', strtotime($ord['created_at'])); ?></td>
+                                        <td data-label="Total Paid">₹<?php echo number_format($ord['total_price'], 2); ?></td>
+                                        <td data-label="Status">
                                             <span class="status-badge status-<?php echo $ord['status']; ?>">
                                                 <?php echo ucfirst($ord['status']); ?>
                                             </span>
                                         </td>
-                                        <td class="text-end">
+                                        <td data-label="Reorder" class="text-end">
                                             <a href="../auth/reorder.php?order_id=<?php echo $ord['id']; ?>" class="btn btn-sm btn-primary py-1"><i class="bi bi-arrow-repeat me-1"></i>Reorder</a>
                                         </td>
                                     </tr>
@@ -254,7 +238,7 @@ try {
                                     </div>
                                 </div>
                                 <button class="btn btn-sm btn-outline-primary" 
-                                        onclick="addToCart(<?php echo $fav['id']; ?>, 1)" 
+                                        onclick="addToCart(<?php echo $fav['id']; ?>, 1, this)" 
                                         <?php echo !$fav['is_available'] ? 'disabled' : ''; ?>>
                                     Add
                                 </button>
@@ -380,39 +364,5 @@ try {
     </div>
 </div>
 
-<!-- Cart script integration for quick favorites buy -->
-<script src="<?php echo BASE_URL; ?>assets/js/cart.js"></script>
-
-<!-- Recharge Modal -->
-<div class="modal fade" id="rechargeModal" tabindex="-1" aria-labelledby="rechargeModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content yg-modal-content border-0 card-glass" style="border-radius: var(--border-radius-lg);">
-            <div class="modal-header border-0 pb-0">
-                <h5 class="modal-title fw-bold text-primary" id="rechargeModalLabel"><i class="bi bi-wallet2 me-2"></i>Add Wallet Credits</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <form action="" method="POST">
-                <input type="hidden" name="csrf_token" value="<?php echo getCSRFToken(); ?>">
-                <input type="hidden" name="action" value="recharge_wallet">
-                <div class="modal-body py-4">
-                    <p class="small text-secondary mb-3">Simulate adding digital currency credits into your professor account.</p>
-                    <div class="mb-3">
-                        <label for="recharge_amount" class="form-label text-secondary small fw-bold">Select or Enter Amount (₹)</label>
-                        <div class="d-flex gap-2 mb-3">
-                            <button type="button" class="yg-btn yg-btn-outline py-2 flex-grow-1" onclick="document.getElementById('recharge_amount').value = 100">₹100</button>
-                            <button type="button" class="yg-btn yg-btn-outline py-2 flex-grow-1" onclick="document.getElementById('recharge_amount').value = 200">₹200</button>
-                            <button type="button" class="yg-btn yg-btn-outline py-2 flex-grow-1" onclick="document.getElementById('recharge_amount').value = 500">₹500</button>
-                        </div>
-                        <input type="number" class="yg-input w-100" id="recharge_amount" name="recharge_amount" min="10" max="5000" required placeholder="Enter custom amount (e.g. 150)" style="border-radius: 12px;">
-                    </div>
-                </div>
-                <div class="modal-footer border-0 pt-0">
-                    <button type="button" class="yg-btn yg-btn-outline" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="yg-btn yg-btn-primary">Add Credits</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
 
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>

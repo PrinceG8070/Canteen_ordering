@@ -40,22 +40,25 @@ try {
 
     // 2. Calculate dynamic remaining wait time
     $stmtWait = $pdo->prepare("
-        SELECT SUM(m.prep_time * oi.quantity) AS wait_time 
+        SELECT COALESCE(SUM(m.prep_time * oi.quantity), 0) AS wait_time 
         FROM orders o
         JOIN order_items oi ON oi.order_id = o.id
         JOIN menu_items m ON oi.menu_item_id = m.id
         WHERE o.status IN ('placed', 'accepted', 'preparing')
           AND (
-              o.pickup_time < :pickup_time
-              OR (o.pickup_time = :pickup_time AND o.queue_priority < :priority)
-              OR (o.pickup_time = :pickup_time AND o.queue_priority = :priority AND o.created_at < :created_at)
+              o.pickup_time < ?
+              OR (o.pickup_time = ? AND o.queue_priority < ?)
+              OR (o.pickup_time = ? AND o.queue_priority = ? AND o.created_at < ?)
           )
     ");
     
     $stmtWait->execute([
-        'pickup_time' => $order['pickup_time'],
-        'priority' => $order['queue_priority'],
-        'created_at' => $order['created_at']
+        $order['pickup_time'],
+        $order['pickup_time'],
+        $order['queue_priority'],
+        $order['pickup_time'],
+        $order['queue_priority'],
+        $order['created_at']
     ]);
     $waitingAhead = (int)$stmtWait->fetch()['wait_time'];
     

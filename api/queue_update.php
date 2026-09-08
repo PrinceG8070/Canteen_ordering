@@ -5,6 +5,7 @@
  */
 
 header('Content-Type: application/json');
+header('Cache-Control: public, max-age=2, stale-while-revalidate=1');
 
 require_once __DIR__ . '/../includes/db_connect.php';
 

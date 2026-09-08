@@ -69,22 +69,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 // Handle deletion of ingredient
 if (isset($_GET['delete'])) {
-    $delId = (int)$_GET['delete'];
-    try {
-        $stmt = $pdo->prepare("SELECT item_name FROM inventory WHERE id = ?");
-        $stmt->execute([$delId]);
-        $delItem = $stmt->fetch();
-        
-        if ($delItem) {
-            $stmt = $pdo->prepare("DELETE FROM inventory WHERE id = ?");
+    if (!isset($_GET['csrf_token']) || !validateCSRFToken($_GET['csrf_token'])) {
+        $error = "CSRF Token validation failed.";
+    } else {
+        $delId = (int)$_GET['delete'];
+        try {
+            $stmt = $pdo->prepare("SELECT item_name FROM inventory WHERE id = ?");
             $stmt->execute([$delId]);
-            $success = "Ingredient deleted successfully.";
-            logAudit($pdo, $_SESSION['user_id'], "Deleted ingredient: " . $delItem['item_name']);
+            $delItem = $stmt->fetch();
             
-            checkSoldOutStatus($pdo);
+            if ($delItem) {
+                $stmt = $pdo->prepare("DELETE FROM inventory WHERE id = ?");
+                $stmt->execute([$delId]);
+                $success = "Ingredient deleted successfully.";
+                logAudit($pdo, $_SESSION['user_id'], "Deleted ingredient: " . $delItem['item_name']);
+                
+                checkSoldOutStatus($pdo);
+            }
+        } catch (PDOException $e) {
+            $error = "Cannot delete ingredient. It is currently linked to one or more menu items.";
         }
-    } catch (PDOException $e) {
-        $error = "Cannot delete ingredient. It is currently linked to one or more menu items.";
     }
 }
 
@@ -172,7 +176,7 @@ try {
                                                 onclick='openEditModal(<?php echo json_encode($item); ?>)'>
                                             Update Stock
                                         </button>
-                                        <a href="inventory.php?delete=<?php echo $item['id']; ?>" class="yg-btn yg-btn-outline btn-sm py-1 px-3 border-danger" style="font-size: 12px; border-radius: 8px; color: #EF4444 !important;" onclick="return confirm('Delete this ingredient? This will clear its associations with menu items.');">Delete</a>
+                                        <a href="inventory.php?delete=<?php echo $item['id']; ?>&csrf_token=<?php echo getCSRFToken(); ?>" class="yg-btn yg-btn-outline btn-sm py-1 px-3 border-danger" style="font-size: 12px; border-radius: 8px; color: #EF4444 !important;" onclick="return confirm('Delete this ingredient? This will clear its associations with menu items.');">Delete</a>
                                     </div>
                                 </td>
                             </tr>

@@ -11,6 +11,10 @@ requireRole(['student', 'teacher']);
 $userId = $_SESSION['user_id'];
 $userRole = $_SESSION['user_role'];
 
+if (empty($_SESSION['checkout_token'])) {
+    $_SESSION['checkout_token'] = bin2hex(random_bytes(16));
+}
+
 // Fetch user data for wallet check
 try {
     $walletTable = ($userRole === 'teacher') ? 'teachers' : 'students';
@@ -96,7 +100,10 @@ try {
             <h2 class="text-primary mb-0">Shopping Cart</h2>
             <p class="text-secondary small mb-0">Review items, schedule collection, and verify payment</p>
         </div>
-        <a href="browse.php" class="yg-btn yg-btn-outline" style="padding: 8px 16px; font-size: 14px;"><i class="bi bi-arrow-left me-1"></i>Back to Menu</a>
+        <div class="d-flex align-items-center gap-2">
+            <button type="button" onclick="resetCart(this)" class="yg-btn yg-btn-outline border-danger text-danger" style="padding: 8px 16px; font-size: 14px;"><i class="bi bi-trash3 me-1"></i>Reset Cart</button>
+            <a href="browse.php" class="yg-btn yg-btn-outline" style="padding: 8px 16px; font-size: 14px;"><i class="bi bi-arrow-left me-1"></i>Back to Menu</a>
+        </div>
     </div>
 
     <div class="row g-4 mb-5">
@@ -128,6 +135,8 @@ try {
                 <form action="checkout_process.php" method="POST" id="checkout-form">
                     <!-- CSRF Token -->
                     <input type="hidden" name="csrf_token" value="<?php echo getCSRFToken(); ?>">
+                    <!-- Checkout Double-Submit Prevention Token -->
+                    <input type="hidden" name="checkout_token" value="<?php echo $_SESSION['checkout_token']; ?>">
 
                     <div class="mb-3">
                         <label for="pickup-time" class="form-label text-secondary small fw-bold">Select Pickup Time Slot</label>
@@ -144,23 +153,33 @@ try {
                     <div class="mb-4">
                         <label class="form-label text-secondary small fw-bold">Payment Option</label>
                         <div class="d-flex flex-column gap-2">
+                            <?php $walletDisabled = ($userWallet <= 0); ?>
                             <div class="form-check p-3 rounded border d-flex align-items-center gap-2" style="background: var(--bg-secondary); border-color: var(--border-color) !important; border-radius: 12px !important;">
-                                <input class="form-check-input ms-0" type="radio" name="payment_method" id="pay-wallet" value="wallet" checked onclick="togglePayment(this.value)">
-                                <label class="form-check-label text-secondary small ms-2 fw-semibold" for="pay-wallet">
+                                <input class="form-check-input ms-0" type="radio" name="payment_method" id="pay-wallet" value="wallet" <?php echo $walletDisabled ? 'disabled' : 'checked'; ?> onclick="togglePayment(this.value)">
+                                <label class="form-check-label small ms-2 fw-semibold <?php echo $walletDisabled ? 'text-muted' : 'text-secondary'; ?>" for="pay-wallet">
                                     College Wallet (Balance: ₹<?php echo number_format($userWallet, 2); ?>)
+                                    <?php if ($walletDisabled): ?>
+                                        <span class="badge bg-danger-subtle text-danger ms-1" id="wallet-low-badge">Insufficient Funds</span>
+                                    <?php endif; ?>
                                 </label>
                             </div>
                             <div class="form-check p-3 rounded border d-flex align-items-center gap-2" style="background: var(--bg-secondary); border-color: var(--border-color) !important; border-radius: 12px !important;">
-                                <input class="form-check-input ms-0" type="radio" name="payment_method" id="pay-upi" value="upi" onclick="togglePayment(this.value)">
-                                <label class="form-check-label text-secondary small ms-2 fw-semibold" for="pay-upi">UPI Payment</label>
+                                <input class="form-check-input ms-0" type="radio" name="payment_method" id="pay-upi" value="upi" <?php echo $walletDisabled ? 'checked' : ''; ?> onclick="togglePayment(this.value)">
+                                <label class="form-check-label text-secondary small ms-2 fw-semibold" for="pay-upi">
+                                    <i class="bi bi-qr-code-scan text-primary me-1"></i> UPI Payment (GPay / PhonePe / Paytm)
+                                </label>
                             </div>
                             <div class="form-check p-3 rounded border d-flex align-items-center gap-2" style="background: var(--bg-secondary); border-color: var(--border-color) !important; border-radius: 12px !important;">
                                 <input class="form-check-input ms-0" type="radio" name="payment_method" id="pay-card" value="card" onclick="togglePayment(this.value)">
-                                <label class="form-check-label text-secondary small ms-2 fw-semibold" for="pay-card">Credit / Debit Card</label>
+                                <label class="form-check-label text-secondary small ms-2 fw-semibold" for="pay-card">
+                                    <i class="bi bi-credit-card text-primary me-1"></i> Credit / Debit Card
+                                </label>
                             </div>
                             <div class="form-check p-3 rounded border d-flex align-items-center gap-2" style="background: var(--bg-secondary); border-color: var(--border-color) !important; border-radius: 12px !important;">
                                 <input class="form-check-input ms-0" type="radio" name="payment_method" id="pay-cash" value="cash" onclick="togglePayment(this.value)">
-                                <label class="form-check-label text-secondary small ms-2 fw-semibold" for="pay-cash">Cash on Collection</label>
+                                <label class="form-check-label text-secondary small ms-2 fw-semibold" for="pay-cash">
+                                    <i class="bi bi-cash-stack text-success me-1"></i> Cash on Collection
+                                </label>
                             </div>
                         </div>
                     </div>
@@ -196,12 +215,21 @@ try {
     </div>
 </div>
 
-<script src="<?php echo BASE_URL; ?>assets/js/cart.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     loadCartDetails();
     
-    // Handle form submit wallet balance check
+    <?php if (!empty($_SESSION['reorder_skipped'])): ?>
+        <?php
+        $skippedText = implode(', ', $_SESSION['reorder_skipped']);
+        unset($_SESSION['reorder_skipped']);
+        ?>
+        setTimeout(() => {
+            showToast('Reorder Notice', 'Unavailable items skipped: <?php echo htmlspecialchars($skippedText, ENT_QUOTES, 'UTF-8'); ?>', 'warning');
+        }, 1200);
+    <?php endif; ?>
+    
+    // Handle form submit wallet balance check and prevent double submissions
     document.getElementById('checkout-form').addEventListener('submit', function(e) {
         const pm = document.querySelector('input[name="payment_method"]:checked').value;
         const totalText = document.getElementById('bill-total').innerText.replace('₹', '');
@@ -211,23 +239,47 @@ document.addEventListener('DOMContentLoaded', function() {
         if (pm === 'wallet' && balance < total) {
             e.preventDefault();
             showToast('Checkout Failed', 'Insufficient wallet balance for this purchase.', 'danger');
+            return;
+        }
+
+        // Disable button immediately to prevent double submissions
+        const placeBtn = document.getElementById('place-order-btn');
+        if (placeBtn) {
+            placeBtn.disabled = true;
+            placeBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Processing...';
         }
     });
 });
 
 function togglePayment(value) {
-    const totalText = document.getElementById('bill-total').innerText.replace('₹', '');
-    const total = parseFloat(totalText);
-    const balance = <?php echo $userWallet; ?>;
+    const totalText = document.getElementById('bill-total').innerText.replace('₹', '').replace(/,/g, '');
+    const total = parseFloat(totalText) || 0;
+    const balance = <?php echo (float)$userWallet; ?>;
     const warning = document.getElementById('wallet-warning');
     const placeBtn = document.getElementById('place-order-btn');
+    const walletRadio = document.getElementById('pay-wallet');
+    const upiRadio = document.getElementById('pay-upi');
+
+    if (balance < total) {
+        if (walletRadio) {
+            walletRadio.disabled = true;
+            if (walletRadio.checked) {
+                if (upiRadio) {
+                    upiRadio.checked = true;
+                    value = 'upi';
+                }
+            }
+        }
+    } else {
+        if (walletRadio) walletRadio.disabled = false;
+    }
 
     if (value === 'wallet' && balance < total) {
-        warning.classList.remove('d-none');
-        placeBtn.disabled = true;
+        if (warning) warning.classList.remove('d-none');
+        if (placeBtn) placeBtn.disabled = true;
     } else {
-        warning.classList.add('d-none');
-        placeBtn.disabled = false;
+        if (warning) warning.classList.add('d-none');
+        if (placeBtn) placeBtn.disabled = false;
     }
 }
 

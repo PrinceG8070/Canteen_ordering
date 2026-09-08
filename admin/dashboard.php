@@ -8,6 +8,71 @@ $pageTitle = "Admin Dashboard";
 $loadCharts = true;
 require_once __DIR__ . '/../includes/auth_helper.php';
 requireRole('admin');
+require_once __DIR__ . '/../includes/inventory_helper.php';
+
+// Handle status updates from the queue panel before header output
+if (isset($_GET['action']) && isset($_GET['order_id'])) {
+    $ordId = (int)$_GET['order_id'];
+    $action = $_GET['action'];
+    $validStatuses = ['accepted', 'preparing', 'ready', 'collected', 'cancelled'];
+    
+    if (in_array($action, $validStatuses)) {
+        $pdo->beginTransaction();
+        
+        // Get order details first with payment information
+        $stmt = $pdo->prepare("SELECT user_id, token_number, status, total_price, payment_method, payment_status FROM orders WHERE id = ? FOR UPDATE");
+        $stmt->execute([$ordId]);
+        $orderObj = $stmt->fetch();
+        
+        if ($orderObj) {
+            $prevStatus = $orderObj['status'];
+            
+            // Update Order Status
+            $stmtUpdate = $pdo->prepare("UPDATE orders SET status = ? WHERE id = ?");
+            $stmtUpdate->execute([$action, $ordId]);
+            
+            // If cancelling an order, process refund & inventory restoral
+            if ($action === 'cancelled' && $prevStatus !== 'cancelled') {
+                // 1. Refund wallet if paid via wallet or completed
+                if ($orderObj['payment_method'] === 'wallet' || $orderObj['payment_status'] === 'completed') {
+                    $stmtUser = $pdo->prepare("SELECT role FROM users WHERE user_id = ?");
+                    $stmtUser->execute([$orderObj['user_id']]);
+                    $uRole = strtolower($stmtUser->fetchColumn() ?: 'student');
+                    $walletTable = ($uRole === 'teacher') ? 'teachers' : 'students';
+                    
+                    $stmtRefund = $pdo->prepare("UPDATE $walletTable SET wallet_balance = wallet_balance + ? WHERE user_id = ?");
+                    $stmtRefund->execute([$orderObj['total_price'], $orderObj['user_id']]);
+                    
+                    $stmtUpdatePay = $pdo->prepare("UPDATE orders SET payment_status = 'refunded' WHERE id = ?");
+                    $stmtUpdatePay->execute([$ordId]);
+                }
+                
+                // 2. Restore stock quantities & raw ingredients
+                refundInventoryForOrder($pdo, $ordId);
+            }
+            
+            // Add system notification for user
+            $notifyMsg = "Your order " . $orderObj['token_number'] . " is now " . ucfirst($action) . ".";
+            if ($action === 'ready') {
+                $notifyMsg = "Your order " . $orderObj['token_number'] . " is ready! Please collect it at the counter.";
+            } elseif ($action === 'cancelled') {
+                $notifyMsg = "Your order " . $orderObj['token_number'] . " was cancelled by the canteen staff." . ($orderObj['payment_method'] === 'wallet' ? " ₹" . number_format($orderObj['total_price'], 2) . " has been refunded to your wallet." : "");
+            }
+            
+            $stmtNotify = $pdo->prepare("INSERT INTO notifications (user_id, title, message, type) VALUES (?, ?, ?, 'order_status')");
+            $stmtNotify->execute([$orderObj['user_id'], "Order " . ucfirst($action), $notifyMsg]);
+            
+            logAudit($pdo, $_SESSION['user_id'], "Updated order #{$ordId} status from {$prevStatus} to {$action}." . ($action === 'cancelled' ? " Restored inventory and processed refund if applicable." : ""));
+            $pdo->commit();
+            
+            header("Location: dashboard.php?updated=1");
+            exit();
+        } else {
+            $pdo->rollBack();
+        }
+    }
+}
+
 require_once __DIR__ . '/../includes/header.php';
 
 // 1. Fetch Today's Metrics
@@ -103,45 +168,6 @@ try {
     while ($row = $topFoodQuery->fetch()) {
         $topFoodNames[] = $row['name'];
         $topFoodQtys[] = $row['total_qty'];
-    }
-
-    // 4. Handle status updates from the queue panel
-    if (isset($_GET['action']) && isset($_GET['order_id'])) {
-        $ordId = (int)$_GET['order_id'];
-        $action = $_GET['action'];
-        $validStatuses = ['accepted', 'preparing', 'ready', 'collected', 'cancelled'];
-        
-        if (in_array($action, $validStatuses)) {
-            $pdo->beginTransaction();
-            
-            // Get order details first
-            $stmt = $pdo->prepare("SELECT user_id, token_number, status FROM orders WHERE id = ?");
-            $stmt->execute([$ordId]);
-            $orderObj = $stmt->fetch();
-            
-            if ($orderObj) {
-                // Update Order Status
-                $stmtUpdate = $pdo->prepare("UPDATE orders SET status = ? WHERE id = ?");
-                $stmtUpdate->execute([$action, $ordId]);
-                
-                // Add system notification for user
-                $notifyMsg = "Your order " . $orderObj['token_number'] . " is now " . ucfirst($action) . ".";
-                if ($action === 'ready') {
-                    $notifyMsg = "Your order " . $orderObj['token_number'] . " is ready! Please collect it at the counter.";
-                }
-                
-                $stmtNotify = $pdo->prepare("INSERT INTO notifications (user_id, title, message, type) VALUES (?, ?, ?, 'order_status')");
-                $stmtNotify->execute([$orderObj['user_id'], "Order " . ucfirst($action), $notifyMsg]);
-                
-                logAudit($pdo, $_SESSION['user_id'], "Updated order #{$ordId} status from {$orderObj['status']} to {$action}.");
-                $pdo->commit();
-                
-                header("Location: dashboard.php?updated=1");
-                exit();
-            } else {
-                $pdo->rollBack();
-            }
-        }
     }
 
     // 5. Fetch Active Queue List (Priority Sort)
@@ -250,9 +276,8 @@ try {
                     <h5 class="text-primary mb-0 fw-bold" style="font-family: var(--font-heading);"><i class="bi bi-clock me-2"></i>Active Kitchen Queue (Teacher Priority Applied)</h5>
                     <span class="yg-badge yg-badge-bestseller px-3 py-2 fw-bold" style="font-size: 12px; border-radius: 20px;"><?php echo count($activeQueue); ?> Active Orders</span>
                 </div>
-                
-                <div class="table-responsive">
-                    <table class="table align-middle" style="font-family: var(--font-body);">
+                                <div class="table-responsive">
+                    <table class="table align-middle responsive-card-table" style="font-family: var(--font-body);">
                         <thead>
                             <tr style="font-family: var(--font-heading); font-weight: 700; color: var(--text-primary);">
                                 <th>Token</th>
@@ -276,26 +301,26 @@ try {
                             <?php else: ?>
                                 <?php foreach ($activeQueue as $ord): ?>
                                     <tr style="border-color: var(--border-glass) !important;">
-                                        <td><strong><?php echo sanitize($ord['token_number']); ?></strong></td>
-                                        <td><?php echo sanitize($ord['username']); ?></td>
-                                        <td>
+                                        <td data-label="Token"><strong><?php echo sanitize($ord['token_number']); ?></strong></td>
+                                        <td data-label="Customer"><?php echo sanitize($ord['username']); ?></td>
+                                        <td data-label="Role">
                                             <span class="badge <?php echo $ord['role'] === 'teacher' ? 'bg-danger' : 'bg-secondary'; ?>" style="border-radius: 6px;">
                                                 <?php echo ucfirst($ord['role']); ?>
                                             </span>
                                         </td>
-                                        <td><?php echo date('h:i A', strtotime($ord['pickup_time'])); ?></td>
-                                        <td>
+                                        <td data-label="Pickup Slot"><?php echo date('h:i A', strtotime($ord['pickup_time'])); ?></td>
+                                        <td data-label="Status">
                                             <span class="status-badge status-<?php echo $ord['status']; ?>">
                                                 <?php echo ucfirst($ord['status']); ?>
                                             </span>
                                         </td>
-                                        <td class="fw-bold">₹<?php echo number_format($ord['total_price'], 2); ?></td>
-                                        <td>
+                                        <td data-label="Total Price" class="fw-bold">₹<?php echo number_format($ord['total_price'], 2); ?></td>
+                                        <td data-label="Payment">
                                             <span class="badge <?php echo $ord['payment_status'] === 'completed' ? 'bg-success' : 'bg-warning text-dark'; ?>" style="border-radius: 6px;">
                                                 <?php echo ucfirst($ord['payment_status']); ?> (<?php echo strtoupper($ord['payment_method']); ?>)
                                             </span>
                                         </td>
-                                        <td class="text-end">
+                                        <td data-label="Actions" class="text-end">
                                             <div class="d-flex justify-content-end gap-2 align-items-center flex-wrap">
                                                 <?php if ($ord['status'] === 'placed'): ?>
                                                     <a href="dashboard.php?action=accepted&order_id=<?php echo $ord['id']; ?>" class="yg-btn yg-btn-primary btn-sm py-1 px-3" style="font-size: 12px; border-radius: 8px;">Accept</a>

@@ -184,56 +184,64 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 // Handle User Deactivation / Activation direct link toggle
 if (isset($_GET['toggle_status']) && isset($_GET['user_id'])) {
-    $uid = (int)$_GET['user_id'];
-    try {
-        $pdo->beginTransaction();
-        $stmt = $pdo->prepare("
-            SELECT u.status, u.role, COALESCE(t.college_id, s.college_id, 'ADM001') AS college_id 
-            FROM users u 
-            LEFT JOIN teachers t ON u.user_id = t.user_id AND u.role = 'TEACHER'
-            LEFT JOIN students s ON u.user_id = s.user_id AND u.role = 'STUDENT'
-            WHERE u.user_id = ?
-        ");
-        $stmt->execute([$uid]);
-        $userObj = $stmt->fetch();
-        
-        if ($userObj) {
-            $newStatus = ($userObj['status'] === 'active') ? 'inactive' : 'active';
+    if (!isset($_GET['csrf_token']) || !validateCSRFToken($_GET['csrf_token'])) {
+        $error = "CSRF Token validation failed.";
+    } else {
+        $uid = (int)$_GET['user_id'];
+        try {
+            $pdo->beginTransaction();
+            $stmt = $pdo->prepare("
+                SELECT u.status, u.role, COALESCE(t.college_id, s.college_id, 'ADM001') AS college_id 
+                FROM users u 
+                LEFT JOIN teachers t ON u.user_id = t.user_id AND u.role = 'TEACHER'
+                LEFT JOIN students s ON u.user_id = s.user_id AND u.role = 'STUDENT'
+                WHERE u.user_id = ?
+            ");
+            $stmt->execute([$uid]);
+            $userObj = $stmt->fetch();
             
-            // Update users table
-            $stmtUpdate = $pdo->prepare("UPDATE users SET status = ? WHERE user_id = ?");
-            $stmtUpdate->execute([$newStatus, $uid]);
-            
-            $pdo->commit();
-            $success = "Account " . $userObj['college_id'] . " status updated to " . $newStatus . ".";
-            logAudit($pdo, $_SESSION['user_id'], "Toggled user ID {$uid} status to {$newStatus}.");
-            header("Location: users.php?success=1");
-            exit();
+            if ($userObj) {
+                $newStatus = ($userObj['status'] === 'active') ? 'inactive' : 'active';
+                
+                // Update users table
+                $stmtUpdate = $pdo->prepare("UPDATE users SET status = ? WHERE user_id = ?");
+                $stmtUpdate->execute([$newStatus, $uid]);
+                
+                $pdo->commit();
+                $success = "Account " . $userObj['college_id'] . " status updated to " . $newStatus . ".";
+                logAudit($pdo, $_SESSION['user_id'], "Toggled user ID {$uid} status to {$newStatus}.");
+                header("Location: users.php?success=1");
+                exit();
+            }
+        } catch (PDOException $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            $error = "Database error occurred.";
         }
-    } catch (PDOException $e) {
-        if ($pdo->inTransaction()) {
-            $pdo->rollBack();
-        }
-        $error = "Database error occurred.";
     }
 }
 
 // Handle User Delete Action
 if (isset($_GET['delete_user'])) {
-    $uid = (int)$_GET['delete_user'];
-    // Prevent self delete
-    if ($uid === (int)$_SESSION['user_id']) {
-        $error = "You cannot delete your own admin account.";
+    if (!isset($_GET['csrf_token']) || !validateCSRFToken($_GET['csrf_token'])) {
+        $error = "CSRF Token validation failed.";
     } else {
-        try {
-            $stmt = $pdo->prepare("DELETE FROM users WHERE user_id = ?");
-            $stmt->execute([$uid]);
-            $success = "User account deleted successfully.";
-            logAudit($pdo, $_SESSION['user_id'], "Deleted user account ID: " . $uid);
-            header("Location: users.php?success=2");
-            exit();
-        } catch (PDOException $e) {
-            $error = "Failed to delete user. This account may be linked to active orders, reviews, or log records.";
+        $uid = (int)$_GET['delete_user'];
+        // Prevent self delete
+        if ($uid === (int)$_SESSION['user_id']) {
+            $error = "You cannot delete your own admin account.";
+        } else {
+            try {
+                $stmt = $pdo->prepare("DELETE FROM users WHERE user_id = ?");
+                $stmt->execute([$uid]);
+                $success = "User account deleted successfully.";
+                logAudit($pdo, $_SESSION['user_id'], "Deleted user account ID: " . $uid);
+                header("Location: users.php?success=2");
+                exit();
+            } catch (PDOException $e) {
+                $error = "Failed to delete user. This account may be linked to active orders, reviews, or log records.";
+            }
         }
     }
 }
@@ -377,10 +385,10 @@ if (isset($_GET['success'])) {
                                             onclick="openResetModal(<?php echo $user['id']; ?>, '<?php echo sanitize($user['college_id']); ?>')">
                                         Reset Pass
                                     </button>
-                                    <a href="users.php?toggle_status=1&user_id=<?php echo $user['id']; ?>" class="yg-btn yg-btn-outline btn-sm py-1 px-2" style="font-size: 11px; border-radius: 6px;">
+                                    <a href="users.php?toggle_status=1&user_id=<?php echo $user['id']; ?>&csrf_token=<?php echo getCSRFToken(); ?>" class="yg-btn yg-btn-outline btn-sm py-1 px-2" style="font-size: 11px; border-radius: 6px;">
                                         <?php echo $user['status'] === 'active' ? 'Deactivate' : 'Activate'; ?>
                                     </a>
-                                    <a href="users.php?delete_user=<?php echo $user['id']; ?>" class="yg-btn yg-btn-outline btn-sm py-1 px-2 border-danger" style="font-size: 11px; border-radius: 6px; color: #EF4444 !important;" onclick="return confirm('Are you sure you want to delete this user?');">
+                                    <a href="users.php?delete_user=<?php echo $user['id']; ?>&csrf_token=<?php echo getCSRFToken(); ?>" class="yg-btn yg-btn-outline btn-sm py-1 px-2 border-danger" style="font-size: 11px; border-radius: 6px; color: #EF4444 !important;" onclick="return confirm('Are you sure you want to delete this user?');">
                                         Delete
                                     </a>
                                 </div>

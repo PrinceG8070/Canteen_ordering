@@ -19,6 +19,10 @@ if (isLoggedIn()) {
 }
 
 $error = '';
+$successMsg = '';
+if (isset($_GET['registered'])) {
+    $successMsg = 'Account created successfully! You can now log in with your credentials.';
+}
 if (isset($_GET['err'])) {
     if ($_GET['err'] == 'invalid') {
         $error = 'Invalid credentials or role mismatch.';
@@ -50,8 +54,8 @@ if (isset($_GET['err'])) {
     <!-- Bootstrap Icons -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet" crossorigin="anonymous">
     <!-- Core Custom Styles -->
-    <link rel="stylesheet" href="assets/css/style.css?v=1.4">
-    <link rel="stylesheet" href="assets/css/dark-mode.css?v=1.4">
+    <link rel="stylesheet" href="assets/css/style.css?v=4.2">
+    <link rel="stylesheet" href="assets/css/dark-mode.css?v=4.2">
     <style>
         .card-role-selector {
             border: 2px solid rgba(0, 0, 0, 0.08);
@@ -84,20 +88,19 @@ if (isset($_GET['err'])) {
         }
     </style>
 </head>
-<body class="d-flex align-items-center justify-content-center py-5">
-
-    <!-- Top floating bar for theme toggle -->
-    <div class="position-absolute top-0 end-0 p-3">
-        <button id="theme-toggle" class="theme-toggle-btn" aria-label="Toggle Theme">
-            <i class="bi bi-moon-stars"></i>
-        </button>
-    </div>
+<body class="d-flex align-items-center justify-content-center min-vh-100 py-5">
 
     <div class="container">
         <div class="row justify-content-center">
             <div class="col-md-6 col-lg-5">
                 <!-- Outer Glassmorphism Card -->
-                <div class="card-glass p-5">
+                <div class="card-glass p-5 position-relative">
+                    <!-- Theme Toggle Button inside the card -->
+                    <div class="position-absolute top-0 end-0 p-3">
+                        <button id="theme-toggle" class="theme-toggle-btn" aria-label="Toggle Theme">
+                            <i class="bi bi-moon-stars"></i>
+                        </button>
+                    </div>
                     <div class="text-center mb-4">
                         <div class="mb-3 d-inline-block float-animation">
                             <img src="assets/images/logo.png" alt="YummyGo Logo" style="width: 80px; height: 80px; object-fit: contain; border-radius: 50%;">
@@ -106,6 +109,13 @@ if (isset($_GET['err'])) {
                         <h4 class="text-secondary fw-semibold">Campus Canteen Portal</h4>
                         <p class="text-muted small mt-2">Welcome! Please choose your login role and enter your credentials.</p>
                     </div>
+
+                    <?php if ($successMsg): ?>
+                        <div class="alert alert-success alert-dismissible fade show" role="alert">
+                            <i class="bi bi-check-circle-fill me-2"></i> <?php echo sanitize($successMsg); ?>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    <?php endif; ?>
 
                     <?php if ($error): ?>
                         <div class="alert alert-danger alert-dismissible fade show" role="alert">

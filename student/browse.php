@@ -4,19 +4,82 @@
  * College Canteen Ordering & Management System
  */
 
+require_once __DIR__ . '/../includes/auth_helper.php';
+
+// 1. Process Favorite Toggle via AJAX or POST
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $rawInput = file_get_contents('php://input');
+    $jsonData = json_decode($rawInput, true) ?? [];
+    
+    $isToggle = isset($_POST['toggle_favorite']) || isset($_POST['favorite_action']) || isset($_REQUEST['toggle_favorite'])
+             || isset($jsonData['toggle_favorite']) || isset($jsonData['favorite_action']);
+
+    if ($isToggle) {
+        $itemId = (int)($_POST['menu_item_id'] ?? $_POST['item_id'] ?? $_REQUEST['menu_item_id'] ?? $jsonData['menu_item_id'] ?? $jsonData['item_id'] ?? 0);
+        $userId = $_SESSION['user_id'] ?? 0;
+        $action = $_POST['action'] ?? $_REQUEST['action'] ?? $jsonData['action'] ?? null; // 'add', 'remove', or null (for blind toggle)
+
+        if ($userId > 0 && $itemId > 0) {
+            $stmt = $pdo->prepare("SELECT COUNT(*) FROM favorites WHERE user_id = ? AND menu_item_id = ?");
+            $stmt->execute([$userId, $itemId]);
+            $exists = ((int)$stmt->fetchColumn()) > 0;
+
+            if ($action === 'add' || (!$action && !$exists)) {
+                if (!$exists) {
+                    $stmtAdd = $pdo->prepare("INSERT IGNORE INTO favorites (user_id, menu_item_id) VALUES (?, ?)");
+                    $stmtAdd->execute([$userId, $itemId]);
+                }
+                echo json_encode(['status' => 'added', 'success' => true, 'item_id' => $itemId]);
+            } else {
+                if ($exists) {
+                    $stmtDel = $pdo->prepare("DELETE FROM favorites WHERE user_id = ? AND menu_item_id = ?");
+                    $stmtDel->execute([$userId, $itemId]);
+                }
+                echo json_encode(['status' => 'removed', 'success' => true, 'item_id' => $itemId]);
+            }
+        } else {
+            echo json_encode(['status' => 'error', 'success' => false, 'message' => ($userId <= 0 ? 'Not logged in' : 'Invalid item')]);
+        }
+        exit();
+    }
+}
+
 $pageTitle = "Browse Menu";
 require_once __DIR__ . '/../includes/header.php';
 requireRole(['student', 'teacher']); // Allow both roles to access this template logic
 
-$userId = $_SESSION['user_id'];
+if (empty($_SESSION['checkout_token'])) {
+    $_SESSION['checkout_token'] = bin2hex(random_bytes(16));
+}
 
-// Helper function to render a food card matching Phase 5 specifications
+$userId = $_SESSION['user_id'];
+$userWallet = 0.00;
+if (isLoggedIn()) {
+    try {
+        $wTable = ($_SESSION['user_role'] === 'teacher') ? 'teachers' : 'students';
+        $stmtW = $pdo->prepare("SELECT wallet_balance FROM $wTable WHERE user_id = ?");
+        $stmtW->execute([$userId]);
+        $userWallet = (float)($stmtW->fetch()['wallet_balance'] ?? 0.00);
+    } catch (PDOException $e) {
+        $userWallet = 0.00;
+    }
+}
+?>
+<script>
+const USER_WALLET_BALANCE = <?php echo (float)$userWallet; ?>;
+</script>
+<?php
+
+// Helper function to render a food card matching specifications
 function renderFoodCard($item, $cartQty, $isSoldOut) {
     $badgesHtml = '';
     if ($item['is_veg']) {
         $badgesHtml .= '<span class="food-badge food-badge-veg">Veg</span>';
     } else {
         $badgesHtml .= '<span class="food-badge food-badge-nonveg">Non-Veg</span>';
+    }
+    if (isset($item['category_name']) && $item['category_name']) {
+        $badgesHtml .= '<span class="food-badge food-badge-category">' . sanitize($item['category_name']) . '</span>';
     }
     if ($item['is_high_protein']) {
         $badgesHtml .= '<span class="food-badge food-badge-protein">High Protein</span>';
@@ -26,9 +89,6 @@ function renderFoodCard($item, $cartQty, $isSoldOut) {
     }
     if ($item['rating'] >= 4.8) {
         $badgesHtml .= '<span class="food-badge food-badge-bestseller">Bestseller</span>';
-    }
-    if (isset($item['category_name']) && $item['category_name']) {
-        $badgesHtml .= '<span class="food-badge food-badge-category">' . sanitize($item['category_name']) . '</span>';
     }
 
     $favoritedClass = $item['is_favorited'] ? ' favorited' : '';
@@ -48,25 +108,26 @@ function renderFoodCard($item, $cartQty, $isSoldOut) {
             <span>SOLD OUT</span>
         </div>' : '';
 
+    $btnText = $isSoldOut ? 'Sold Out' : 'Add to Cart';
     $qtyControls = '
-        <button class="btn-add-to-cart-gradient" onclick="buyNow(' . $itemId . ')" ' . ($isSoldOut ? 'disabled' : '') . ' aria-label="Add to cart">
+        <button type="button" class="btn-add-to-cart-yellow" onclick="buyNow(' . $itemId . ', this, event)" ' . ($isSoldOut ? 'disabled' : '') . ' aria-label="Add ' . $name . ' to cart" title="Add ' . $name . ' to cart">
             <i class="bi bi-cart-plus"></i>
+            <span>' . $btnText . '</span>
         </button>';
 
     return '
-    <div class="food-card">
-        <button class="btn-favorite-circle' . $favoritedClass . '" onclick="toggleFavorite(this, ' . $itemId . ')" aria-label="Add to favorites">
-            <i class="bi ' . $starIcon . '"></i>
-        </button>
-
+    <div class="food-card" data-food-card-id="' . $itemId . '">
         <div class="food-card-img-container">
+            <button type="button" class="btn-favorite-circle' . $favoritedClass . '" data-favorite-id="' . $itemId . '" onclick="toggleFavorite(this, ' . $itemId . ', event); return false;" aria-label="Save ' . $name . ' to favorites" title="Save ' . $name . ' to favorites">
+                <i class="bi ' . $starIcon . '"></i>
+            </button>
             <img src="' . getProductImageUrl($imgPath) . '" alt="' . $name . '" class="food-card-img" onload="this.classList.add(\'loaded\')" loading="lazy">
             ' . $soldOutOverlay . '
         </div>
 
         <div class="food-card-body">
             <div class="food-card-header">
-                <h3 class="food-card-title">' . $name . '</h3>
+                <h3 class="food-card-title" title="' . $name . '">' . $name . '</h3>
                 <span class="food-card-price">₹' . $price . '</span>
             </div>
             
@@ -89,41 +150,22 @@ function renderFoodCard($item, $cartQty, $isSoldOut) {
                 </div>
             </div>
 
-            <div id="qty-container-' . $itemId . '" class="mt-auto w-100">' . $qtyControls . '</div>
+            <div id="qty-container-' . $itemId . '" class="food-card-action-wrap">' . $qtyControls . '</div>
         </div>
     </div>';
 }
 
-// 1. Process Favorite Toggle via AJAX or POST
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['toggle_favorite'])) {
-    $itemId = (int)$_POST['menu_item_id'];
-    
-    // Check if already favorited
-    $stmt = $pdo->prepare("SELECT * FROM favorites WHERE user_id = ? AND menu_item_id = ?");
-    $stmt->execute([$userId, $itemId]);
-    if ($stmt->fetch()) {
-        // Remove
-        $stmtDel = $pdo->prepare("DELETE FROM favorites WHERE user_id = ? AND menu_item_id = ?");
-        $stmtDel->execute([$userId, $itemId]);
-        echo json_encode(['status' => 'removed']);
-    } else {
-        // Add
-        $stmtAdd = $pdo->prepare("INSERT INTO favorites (user_id, menu_item_id) VALUES (?, ?)");
-        $stmtAdd->execute([$userId, $itemId]);
-        echo json_encode(['status' => 'added']);
-    }
-    exit();
-}
+// 1. Process Favorite Toggle via AJAX or POST (Handled at the top of file)
 
 // 2. Fetch filters and construct query
-$search = trim($_GET['search'] ?? '');
-$category_filter = (int)($_GET['category'] ?? 0);
-$is_veg_filter = (isset($_GET['veg_only']) || isset($_GET['veg'])) ? 1 : 0;
+$search = trim($_GET['search'] ?? $_GET['m_search'] ?? '');
+$category_filter = (int)($_GET['category'] ?? $_GET['m_category'] ?? 0);
+$is_veg_filter = (isset($_GET['veg_only']) || isset($_GET['veg']) || isset($_GET['m_veg_only'])) ? 1 : 0;
 $veg_only = $is_veg_filter;
-$max_price = (float)($_GET['max_price'] ?? 0);
-$high_protein = isset($_GET['high_protein']) ? 1 : 0;
-$low_cal = isset($_GET['low_cal']) ? 1 : 0;
-$sort_filter = $_GET['sort'] ?? 'name';
+$max_price = (float)($_GET['max_price'] ?? $_GET['m_max_price'] ?? 0);
+$high_protein = (isset($_GET['high_protein']) || isset($_GET['m_high_protein'])) ? 1 : 0;
+$low_cal = (isset($_GET['low_cal']) || isset($_GET['m_low_cal'])) ? 1 : 0;
+$sort_filter = $_GET['sort'] ?? $_GET['m_sort'] ?? 'name';
 
 // Helper function to build pagination URLs preserving active query filters
 function getPaginationUrl($pageNum) {
@@ -195,8 +237,8 @@ try {
 
     $params = array_merge([$userId], $whereParams);
 
-    // Handle dynamic sorting
-    $orderBy = "m.is_available DESC";
+    // Handle dynamic sorting (favorite items first, then available status, then selected sort filter)
+    $orderBy = "is_favorited DESC, m.is_available DESC";
     if ($sort_filter === 'price_low') {
         $orderBy .= ", m.price ASC";
     } elseif ($sort_filter === 'price_high') {
@@ -309,11 +351,11 @@ if (isset($_GET['ajax']) && $_GET['ajax'] == 1) {
         </div>
     </div>
 
-    <!-- Search & Filters Row (Phase 4 Light Theme) -->
+    <!-- Search & Filters Row (Desktop vs Mobile Responsive) -->
     <div class="yg-filter-bar mb-4">
         <form action="browse.php" method="GET" id="filter-form" class="w-100">
-            <!-- Desktop one-row layout container -->
-            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 filter-bar-row">
+            <!-- 1. Desktop layout (Visible on screens >= 768px) -->
+            <div class="d-none d-md-flex align-items-center justify-content-between flex-wrap gap-2 filter-bar-row">
                 <!-- 1. Search Box -->
                 <div class="flex-grow-1 min-w-200" style="flex: 2;">
                     <div class="yg-search-input-wrap">
@@ -395,6 +437,97 @@ if (isset($_GET['ajax']) && $_GET['ajax'] == 1) {
                     </a>
                 </div>
             </div>
+
+            <!-- 2. Mobile Layout (Visible on screens < 768px) -->
+            <div class="d-flex d-md-none align-items-center gap-2 w-100">
+                <div class="flex-grow-1">
+                    <div class="yg-search-input-wrap">
+                        <span class="yg-search-icon"><i class="bi bi-search"></i></span>
+                        <input type="text" class="yg-search-input" id="m-search-input" name="m_search" value="<?php echo sanitize($search); ?>" placeholder="Search food items...">
+                    </div>
+                </div>
+                <button type="button" class="btn btn-outline-primary px-3" onclick="toggleFilterDrawer(true)" style="border-radius: 12px;" aria-label="Filters">
+                    <i class="bi bi-sliders2"></i>
+                </button>
+                <a href="browse.php" class="btn btn-outline-secondary px-3" style="border-radius: 12px;" title="Reset">
+                    <i class="bi bi-arrow-counterclockwise"></i>
+                </a>
+            </div>
+
+            <!-- 3. Mobile Filter Drawer / Bottom Sheet -->
+            <div class="filter-drawer-backdrop" id="filter-drawer-backdrop" onclick="toggleFilterDrawer(false)"></div>
+            <div class="filter-drawer text-start" id="filter-drawer">
+                <div class="filter-drawer-header">
+                    <h5 class="fw-bold mb-0 text-primary"><i class="bi bi-sliders2 me-2"></i>Filters</h5>
+                    <button type="button" class="btn-close" onclick="toggleFilterDrawer(false)" aria-label="Close"></button>
+                </div>
+                <div class="filter-drawer-body">
+                    <!-- Category -->
+                    <div class="mb-4">
+                        <label class="form-label text-secondary small fw-bold">Category</label>
+                        <select class="form-select form-glass-input" id="m-cat-select" name="m_category" style="border-radius: 12px; height: 48px;">
+                            <option value="0">All Categories</option>
+                            <?php foreach ($categories as $cat): ?>
+                                <option value="<?php echo $cat['id']; ?>" <?php echo $category_filter === (int)$cat['id'] ? 'selected' : ''; ?>>
+                                    <?php echo sanitize($cat['name']); ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+
+                    <!-- Budget -->
+                    <div class="mb-4">
+                        <label class="form-label text-secondary small fw-bold">Budget Limit</label>
+                        <select class="form-select form-glass-input" id="m-price-select" name="m_max_price" style="border-radius: 12px; height: 48px;">
+                            <option value="0">Any Price</option>
+                            <option value="50" <?php echo $max_price === 50.0 ? 'selected' : ''; ?>>Under ₹50</option>
+                            <option value="100" <?php echo $max_price === 100.0 ? 'selected' : ''; ?>>Under ₹100</option>
+                            <option value="150" <?php echo $max_price === 150.0 ? 'selected' : ''; ?>>Under ₹150</option>
+                            <option value="200" <?php echo $max_price === 200.0 ? 'selected' : ''; ?>>Under ₹200</option>
+                            <option value="300" <?php echo $max_price === 300.0 ? 'selected' : ''; ?>>Under ₹300</option>
+                        </select>
+                    </div>
+
+                    <!-- Sort -->
+                    <div class="mb-4">
+                        <label class="form-label text-secondary small fw-bold">Sort By</label>
+                        <select class="form-select form-glass-input" id="m-sort-select" name="m_sort" style="border-radius: 12px; height: 48px;">
+                            <option value="name" <?php echo $sort_filter === 'name' ? 'selected' : ''; ?>>A-Z</option>
+                            <option value="price_low" <?php echo $sort_filter === 'price_low' ? 'selected' : ''; ?>>Price: Low-High</option>
+                            <option value="price_high" <?php echo $sort_filter === 'price_high' ? 'selected' : ''; ?>>Price: High-Low</option>
+                            <option value="rating" <?php echo $sort_filter === 'rating' ? 'selected' : ''; ?>>Best Rated</option>
+                            <option value="prep_time" <?php echo $sort_filter === 'prep_time' ? 'selected' : ''; ?>>Fastest Prep</option>
+                        </select>
+                    </div>
+
+                    <!-- Diet preferences -->
+                    <div class="mb-4">
+                        <label class="form-label text-secondary small fw-bold d-block mb-2">Dietary Preferences</label>
+                        <div class="d-flex flex-wrap gap-2">
+                            <input type="checkbox" class="btn-check" id="m-veg-switch" name="m_veg_only" value="1" <?php echo $is_veg_filter ? 'checked' : ''; ?>>
+                            <label class="btn btn-outline-success border" for="m-veg-switch" style="border-radius: 20px; font-size: 13px !important; min-height: auto !important; padding: 6px 16px !important;">
+                                <i class="bi bi-flower1 me-1"></i> Veg Only
+                            </label>
+
+                            <input type="checkbox" class="btn-check" id="m-protein-switch" name="m_high_protein" value="1" <?php echo $high_protein ? 'checked' : ''; ?>>
+                            <label class="btn btn-outline-warning border" for="m-protein-switch" style="border-radius: 20px; font-size: 13px !important; min-height: auto !important; padding: 6px 16px !important;">
+                                <i class="bi bi-lightning-charge me-1"></i> High Protein
+                            </label>
+
+                            <input type="checkbox" class="btn-check" id="m-lowcal-switch" name="m_low_cal" value="1" <?php echo $low_cal ? 'checked' : ''; ?>>
+                            <label class="btn btn-outline-danger border" for="m-lowcal-switch" style="border-radius: 20px; font-size: 13px !important; min-height: auto !important; padding: 6px 16px !important;">
+                                <i class="bi bi-fire me-1"></i> Low Cal
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Actions -->
+                    <div class="mt-4 pt-3 border-top d-flex gap-2">
+                        <button type="submit" class="btn btn-primary flex-grow-1" style="border-radius: 12px; height: 48px;">Apply Filters</button>
+                        <button type="button" class="btn btn-outline-secondary" onclick="toggleFilterDrawer(false)" style="border-radius: 12px; height: 48px;">Close</button>
+                    </div>
+                </div>
+            </div>
         </form>
     </div>
 
@@ -422,7 +555,7 @@ if (isset($_GET['ajax']) && $_GET['ajax'] == 1) {
         <nav aria-label="Menu navigation" class="d-flex justify-content-center mt-4 mb-5">
             <ul class="pagination pagination-custom gap-2">
                 <li class="page-item <?php echo $page <= 1 ? 'disabled' : ''; ?>">
-                    <a class="page-link" href="<?php echo $page <= 1 ? '#' : getPaginationUrl($page - 1); ?>" aria-label="Previous">
+                    <a class="page-link" href="<?php echo $page <= 1 ? 'javascript:void(0);' : getPaginationUrl($page - 1); ?>" aria-label="Previous">
                         <span>&laquo; Prev</span>
                     </a>
                 </li>
@@ -432,7 +565,7 @@ if (isset($_GET['ajax']) && $_GET['ajax'] == 1) {
                     </li>
                 <?php endfor; ?>
                 <li class="page-item <?php echo $page >= $totalPages ? 'disabled' : ''; ?>">
-                    <a class="page-link" href="<?php echo $page >= $totalPages ? '#' : getPaginationUrl($page + 1); ?>" aria-label="Next">
+                    <a class="page-link" href="<?php echo $page >= $totalPages ? 'javascript:void(0);' : getPaginationUrl($page + 1); ?>" aria-label="Next">
                         <span>Next &raquo;</span>
                     </a>
                 </li>
@@ -530,6 +663,7 @@ if (isset($_GET['ajax']) && $_GET['ajax'] == 1) {
             </div>
             <div class="d-flex align-items-center gap-2">
                 <span class="dcp-item-count" id="dcp-item-count">0 items</span>
+                <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 font-poppins text-white border-white border-opacity-25 hover-bg-danger" onclick="resetCart(this)" title="Reset Cart" style="font-size: 11px; border-radius: 6px;">Reset</button>
                 <button type="button" class="btn-close btn-close-white" onclick="toggleDominosCartDrawer(false)" aria-label="Close"></button>
             </div>
         </div>
@@ -564,10 +698,27 @@ if (isset($_GET['ajax']) && $_GET['ajax'] == 1) {
                     <span id="dcp-total">₹0.00</span>
                 </div>
             </div>
-            <a href="cart.php" class="dcp-checkout-btn">
-                <i class="bi bi-bag-check"></i>
-                Proceed to Checkout
-            </a>
+            <form action="checkout_process.php" method="POST" id="dcp-checkout-form">
+                <input type="hidden" name="csrf_token" value="<?php echo getCSRFToken(); ?>">
+                <input type="hidden" name="checkout_token" value="<?php echo $_SESSION['checkout_token']; ?>">
+                
+                <div class="mb-3 mt-2 text-start">
+                    <label class="form-label text-secondary small fw-bold mb-1" style="font-size: 12px;"><i class="bi bi-credit-card me-1"></i>Payment Option</label>
+                    <select class="yg-input form-select form-glass-input form-select-sm" name="payment_method" id="dcp-payment-method" style="border-radius: 8px; font-size: 13px; padding: 6px 10px;">
+                        <option value="upi" id="dcp-opt-upi" selected>UPI Payment (GPay / PhonePe / Paytm)</option>
+                        <option value="wallet" id="dcp-opt-wallet" <?php echo ($userWallet <= 0) ? 'disabled' : ''; ?>>
+                            College Wallet (Bal: ₹<?php echo number_format($userWallet, 2); ?>)
+                        </option>
+                        <option value="card" id="dcp-opt-card">Credit / Debit Card</option>
+                        <option value="cash" id="dcp-opt-cash">Cash on Collection</option>
+                    </select>
+                </div>
+
+                <button type="submit" class="dcp-checkout-btn" id="dcp-checkout-submit-btn">
+                    <i class="bi bi-bag-check me-1"></i>
+                    Proceed to Checkout
+                </button>
+            </form>
         </div>
     </div>
 </div><!-- end dominos-cart-col -->
@@ -605,43 +756,36 @@ if (isset($_GET['ajax']) && $_GET['ajax'] == 1) {
     </div>
 </div>
 
-<!-- Cart Scripts and Favorites Logic -->
-<script src="<?php echo BASE_URL; ?>assets/js/cart.js"></script>
+<!-- Cart State Initialization and Favorites Logic -->
 <script>
 window.cartState = <?php echo json_encode($_SESSION['cart'] ?? new stdClass()); ?>;
 </script>
+<?php if (!empty($_GET['err']) || !empty($_SESSION['checkout_error'])): ?>
+    <?php
+    $errMsg = $_GET['err'] ?? $_SESSION['checkout_error'];
+    unset($_SESSION['checkout_error']);
+    ?>
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        showToast('Checkout Failed', '<?php echo htmlspecialchars($errMsg, ENT_QUOTES, 'UTF-8'); ?>', 'danger');
+    });
+    </script>
+<?php endif; ?>
 <script>
-function toggleFavorite(btn, itemId) {
-    const icon = btn.querySelector('i');
-    
-    // Check toggle status and apply pop effect
-    btn.classList.add('pop');
-    setTimeout(() => btn.classList.remove('pop'), 300);
-
-    const formData = new FormData();
-    formData.append('toggle_favorite', '1');
-    formData.append('menu_item_id', itemId);
-    
-    fetch('browse.php', {
-        method: 'POST',
-        body: formData,
-        headers: {
-            'X-Requested-With': 'XMLHttpRequest'
+function toggleFilterDrawer(show) {
+    const drawer = document.getElementById('filter-drawer');
+    const backdrop = document.getElementById('filter-drawer-backdrop');
+    if (drawer && backdrop) {
+        if (show) {
+            drawer.classList.add('show');
+            backdrop.classList.add('show');
+            document.body.style.overflow = 'hidden';
+        } else {
+            drawer.classList.remove('show');
+            backdrop.classList.remove('show');
+            document.body.style.overflow = '';
         }
-    })
-    .then(r => r.json())
-    .then(data => {
-        if (data.status === 'added') {
-            btn.classList.add('favorited');
-            icon.className = 'bi bi-star-fill text-warning';
-            showToast('Favorite Added', 'Item saved to favorites.', 'success');
-        } else if (data.status === 'removed') {
-            btn.classList.remove('favorited');
-            icon.className = 'bi bi-star';
-            showToast('Favorite Removed', 'Item removed from favorites.', 'info');
-        }
-    })
-    .catch(err => console.error(err));
+    }
 }
 
 // Instant Search with Debounce and Filter Listeners
@@ -663,6 +807,15 @@ document.addEventListener('DOMContentLoaded', function() {
     const proteinSwitch = document.getElementById('protein-switch');
     const lowcalSwitch = document.getElementById('lowcal-switch');
 
+    // Mobile inputs
+    const mSearchInput = document.getElementById('m-search-input');
+    const mCatSelect = document.getElementById('m-cat-select');
+    const mPriceSelect = document.getElementById('m-price-select');
+    const mSortSelect = document.getElementById('m-sort-select');
+    const mVegSwitch = document.getElementById('m-veg-switch');
+    const mProteinSwitch = document.getElementById('m-protein-switch');
+    const mLowcalSwitch = document.getElementById('m-lowcal-switch');
+
     let debounceTimer;
     if (searchInput) {
         searchInput.addEventListener('input', function() {
@@ -672,7 +825,21 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
+    let debounceTimerMobile;
+    if (mSearchInput) {
+        mSearchInput.addEventListener('input', function() {
+            clearTimeout(debounceTimerMobile);
+            debounceTimerMobile = setTimeout(performSearch, 300);
+        });
+    }
+
     [catSelect, priceSelect, sortSelect, vegSwitch, proteinSwitch, lowcalSwitch].forEach(element => {
+        if (element) {
+            element.addEventListener('change', performSearch);
+        }
+    });
+
+    [mCatSelect, mPriceSelect, mSortSelect, mVegSwitch, mProteinSwitch, mLowcalSwitch].forEach(element => {
         if (element) {
             element.addEventListener('change', performSearch);
         }
@@ -681,17 +848,44 @@ document.addEventListener('DOMContentLoaded', function() {
     function performSearch() {
         const params = new URLSearchParams();
         params.append('ajax', '1');
-        if (searchInput && searchInput.value.trim()) params.append('search', searchInput.value.trim());
-        if (catSelect && catSelect.value !== '0') params.append('category', catSelect.value);
-        if (priceSelect && priceSelect.value !== '0') params.append('max_price', priceSelect.value);
-        if (sortSelect && sortSelect.value !== 'name') params.append('sort', sortSelect.value);
-        if (vegSwitch && vegSwitch.checked) params.append('veg_only', '1');
-        if (proteinSwitch && proteinSwitch.checked) params.append('high_protein', '1');
-        if (lowcalSwitch && lowcalSwitch.checked) params.append('low_cal', '1');
+
+        let searchVal = '';
+        let catVal = '0';
+        let priceVal = '0';
+        let sortVal = 'name';
+        let vegVal = false;
+        let proteinVal = false;
+        let lowcalVal = false;
+
+        if (window.innerWidth >= 768) {
+            searchVal = searchInput ? searchInput.value.trim() : '';
+            catVal = catSelect ? catSelect.value : '0';
+            priceVal = priceSelect ? priceSelect.value : '0';
+            sortVal = sortSelect ? sortSelect.value : 'name';
+            vegVal = vegSwitch ? vegSwitch.checked : false;
+            proteinVal = proteinSwitch ? proteinSwitch.checked : false;
+            lowcalVal = lowcalSwitch ? lowcalSwitch.checked : false;
+        } else {
+            searchVal = mSearchInput ? mSearchInput.value.trim() : '';
+            catVal = mCatSelect ? mCatSelect.value : '0';
+            priceVal = mPriceSelect ? mPriceSelect.value : '0';
+            sortVal = mSortSelect ? mSortSelect.value : 'name';
+            vegVal = mVegSwitch ? mVegSwitch.checked : false;
+            proteinVal = mProteinSwitch ? mProteinSwitch.checked : false;
+            lowcalVal = mLowcalSwitch ? mLowcalSwitch.checked : false;
+        }
+
+        if (searchVal) params.append('search', searchVal);
+        if (catVal !== '0') params.append('category', catVal);
+        if (priceVal !== '0') params.append('max_price', priceVal);
+        if (sortVal !== 'name') params.append('sort', sortVal);
+        if (vegVal) params.append('veg_only', '1');
+        if (proteinVal) params.append('high_protein', '1');
+        if (lowcalVal) params.append('low_cal', '1');
 
         const grid = document.getElementById('food-menu-grid');
         if (grid) {
-            // Skeleton Loader cards output (Phase 6, 13)
+            // Skeleton Loader cards output
             grid.innerHTML = `
                 <div class="food-card skeleton-card">
                     <div class="food-card-img-container"><div class="skeleton-box"></div></div>
@@ -737,12 +931,6 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 });
 </script>
-<!-- Floating Cart Button -->
-<button class="floating-cart-btn" id="floating-cart-btn" onclick="toggleDominosCartDrawer(true)" aria-label="View Cart">
-    <i class="bi bi-cart3"></i>
-    <span class="floating-cart-label">View Cart</span>
-    <span class="floating-cart-badge" id="floating-cart-badge">0</span>
-</button>
 
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>
 

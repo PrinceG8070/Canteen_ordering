@@ -75,7 +75,7 @@ try {
             SELECT u.role, COUNT(o.id) AS total_orders, SUM(o.total_price) AS total_spend,
                    AVG(o.total_price) AS avg_ticket
             FROM orders o
-            JOIN users u ON o.user_id = u.id
+            JOIN users u ON o.user_id = u.user_id
             GROUP BY u.role
         ");
         $stmt->execute();

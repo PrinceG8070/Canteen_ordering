@@ -19,6 +19,62 @@ if (!isset($_POST['csrf_token']) || !validateCSRFToken($_POST['csrf_token'])) {
     die("CSRF Token validation failed.");
 }
 
+// Helper function to calculate nearest available 15-minute slot if not provided
+function getNearestAvailableSlot($pdo) {
+    $maxOrders = (int)getSystemSetting($pdo, 'max_orders_per_slot', DEFAULT_MAX_ORDERS_PER_SLOT);
+    $interval = (int)getSystemSetting($pdo, 'pickup_interval_mins', DEFAULT_SLOT_INTERVAL_MINS);
+    $buffer = (int)getSystemSetting($pdo, 'prep_buffer_mins', DEFAULT_PREP_BUFFER_MINS);
+
+    $now = new DateTime();
+    $start = clone $now;
+    $start->modify("+{$buffer} minutes");
+
+    $minutes = (int)$start->format('i');
+    $remainder = $minutes % $interval;
+    if ($remainder > 0) {
+        $diff = $interval - $remainder;
+        $start->modify("+{$diff} minutes");
+    }
+    $start->setTime((int)$start->format('H'), (int)$start->format('i'), 0);
+
+    $nineAM = clone $now;
+    $nineAM->setTime(9, 0, 0);
+    if ($start < $nineAM) {
+        $start = $nineAM;
+    }
+
+    $slotIndex = 0;
+    $stmtCheck = $pdo->prepare("SELECT COUNT(*) AS count FROM orders WHERE pickup_time = ? AND status != 'cancelled'");
+
+    while ($slotIndex < 96) {
+        $slotTime = clone $start;
+        $slotTime->modify("+" . ($slotIndex * $interval) . " minutes");
+        $slotIndex++;
+
+        $timeString = $slotTime->format('H:i');
+        if ($timeString < '09:00' || $timeString > '16:30') {
+            continue; 
+        }
+
+        $slotVal = $slotTime->format('Y-m-d H:i:s');
+        $stmtCheck->execute([$slotVal]);
+        $count = $stmtCheck->fetch()['count'];
+        if ($count < $maxOrders) {
+            return $slotVal;
+        }
+    }
+    return $start->format('Y-m-d H:i:s');
+}
+
+// Validate and consume checkout double-submit token
+$checkoutToken = $_POST['checkout_token'] ?? '';
+if (empty($checkoutToken) || !isset($_SESSION['checkout_token']) || $checkoutToken !== $_SESSION['checkout_token']) {
+    $_SESSION['checkout_error'] = "This order has already been processed or is invalid. Please check your Order History.";
+    header("Location: browse.php?err=" . urlencode($_SESSION['checkout_error']));
+    exit();
+}
+unset($_SESSION['checkout_token']);
+
 $userId = $_SESSION['user_id'];
 $userRole = $_SESSION['user_role'];
 
@@ -27,13 +83,12 @@ if (empty($_SESSION['cart'])) {
     exit();
 }
 
-$pickup_time = $_POST['pickup_time'] ?? '';
-$payment_method = $_POST['payment_method'] ?? 'cash';
-
+$pickup_time = trim($_POST['pickup_time'] ?? '');
 if (empty($pickup_time)) {
-    header("Location: cart.php?err=time");
-    exit();
+    $pickup_time = getNearestAvailableSlot($pdo);
 }
+
+$payment_method = $_POST['payment_method'] ?? 'wallet';
 
 try {
     $pdo->beginTransaction();
@@ -46,7 +101,9 @@ try {
 
     if ($slotCount >= $maxOrders) {
         $pdo->rollBack();
-        die("Error: Selected pickup slot is full. Please choose another time.");
+        $_SESSION['checkout_error'] = "Selected pickup slot is full. Please choose another time.";
+        header("Location: browse.php?err=" . urlencode($_SESSION['checkout_error']));
+        exit();
     }
 
     // 2. Fetch cart items and calculate totals
@@ -66,7 +123,9 @@ try {
         $qty = $_SESSION['cart'][$item['id']];
         if (!$item['is_available'] || $qty > $item['remaining_quantity']) {
             $pdo->rollBack();
-            die("Error: " . $item['name'] . " is currently out of stock or daily limit exceeded.");
+            $_SESSION['checkout_error'] = $item['name'] . " is out of stock or daily limit exceeded.";
+            header("Location: browse.php?err=" . urlencode($_SESSION['checkout_error']));
+            exit();
         }
         $itemTotal = $item['price'] * $qty;
         $subtotal += $itemTotal;
@@ -94,7 +153,9 @@ try {
             $stmtCheck->execute([$userId, $couponId]);
             if ($stmtCheck->fetchColumn() > 0) {
                 $pdo->rollBack();
-                die("Error: Coupon already used.");
+                $_SESSION['checkout_error'] = "Coupon already used.";
+                header("Location: browse.php?err=" . urlencode($_SESSION['checkout_error']));
+                exit();
             }
             
             $discountPct = (int)$cData['discount_percent'];
@@ -113,11 +174,13 @@ try {
         // Fetch current wallet balance
         $stmtWallet = $pdo->prepare("SELECT wallet_balance FROM $walletTable WHERE user_id = ? FOR UPDATE");
         $stmtWallet->execute([$userId]);
-        $balance = $stmtWallet->fetch()['wallet_balance'] ?? 0.00;
+        $balance = (float)($stmtWallet->fetch()['wallet_balance'] ?? 0.00);
 
         if ($balance < $total) {
             $pdo->rollBack();
-            die("Error: Insufficient wallet balance.");
+            $_SESSION['checkout_error'] = "Insufficient wallet balance (₹" . number_format($balance, 2) . " available). Please recharge or choose cash.";
+            header("Location: browse.php?err=" . urlencode($_SESSION['checkout_error']));
+            exit();
         }
 
         // Deduct wallet
@@ -126,13 +189,31 @@ try {
         $payment_status = 'completed';
     }
 
-    // 4. Generate digital token number (Teacher starts with T, Student with S)
-    $stmtCount = $pdo->prepare("SELECT COUNT(*) AS count FROM orders WHERE DATE(created_at) = CURDATE()");
-    $stmtCount->execute();
-    $dayCount = $stmtCount->fetch()['count'] ?? 0;
-    
+    // 4. Generate unique digital token number (Teacher starts with T, Student with S)
     $prefix = ($userRole === 'teacher') ? 'T' : 'S';
-    $token_number = $prefix . str_pad($dayCount + 1, 3, '0', STR_PAD_LEFT);
+    
+    $stmtMax = $pdo->prepare("SELECT token_number FROM orders WHERE token_number LIKE ? ORDER BY id DESC LIMIT 100");
+    $stmtMax->execute([$prefix . '%']);
+    $existingTokens = $stmtMax->fetchAll(PDO::FETCH_COLUMN);
+
+    $maxNum = 0;
+    foreach ($existingTokens as $t) {
+        $numPart = (int)preg_replace('/[^0-9]/', '', $t);
+        if ($numPart > $maxNum) {
+            $maxNum = $numPart;
+        }
+    }
+    
+    $seq = $maxNum + 1;
+    do {
+        $token_number = $prefix . str_pad($seq, 3, '0', STR_PAD_LEFT);
+        $stmtCheckToken = $pdo->prepare("SELECT COUNT(*) FROM orders WHERE token_number = ?");
+        $stmtCheckToken->execute([$token_number]);
+        $exists = ((int)$stmtCheckToken->fetchColumn()) > 0;
+        if ($exists) {
+            $seq++;
+        }
+    } while ($exists);
 
     // Queue priority value: teachers get 0, students get 1
     $queue_priority = ($userRole === 'teacher') ? 0 : 1;
@@ -171,10 +252,13 @@ try {
     // Clear session cart
     unset($_SESSION['cart']);
     unset($_SESSION['coupon_code']);
+    $_SESSION['checkout_token'] = bin2hex(random_bytes(16));
 
     // Set success notification
     $_SESSION['order_success'] = $orderId;
-    header("Location: track.php?id=" . $orderId);
+    
+    $rolePath = ($userRole === 'teacher') ? 'teacher' : 'student';
+    header("Location: ../" . $rolePath . "/success.php?id=" . $orderId);
     exit();
 
 } catch (PDOException $e) {
@@ -182,5 +266,7 @@ try {
         $pdo->rollBack();
     }
     error_log("Checkout error: " . $e->getMessage());
-    die("Checkout Transaction Failed. Please contact administrator.");
+    $_SESSION['checkout_error'] = "Checkout Transaction Failed: " . $e->getMessage();
+    header("Location: browse.php?err=" . urlencode($_SESSION['checkout_error']));
+    exit();
 }

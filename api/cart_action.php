@@ -28,6 +28,53 @@ if (!isset($_SESSION['cart'])) {
     $_SESSION['cart'] = [];
 }
 
+if (!function_exists('getCartTotal')) {
+    /**
+     * Calculates the current total price of the cart including discount and GST.
+     * @param PDO $pdo
+     * @return float
+     */
+    function getCartTotal($pdo) {
+        $subtotal = 0.00;
+        if (!empty($_SESSION['cart'])) {
+            $placeholders = implode(',', array_fill(0, count($_SESSION['cart']), '?'));
+            $stmt = $pdo->prepare("SELECT id, price FROM menu_items WHERE id IN ($placeholders)");
+            $stmt->execute(array_keys($_SESSION['cart']));
+            $dbItems = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            
+            $prices = [];
+            foreach ($dbItems as $item) {
+                $prices[$item['id']] = (float)$item['price'];
+            }
+            
+            foreach ($_SESSION['cart'] as $itemId => $qty) {
+                if (isset($prices[$itemId])) {
+                    $subtotal += $prices[$itemId] * $qty;
+                }
+            }
+        }
+        
+        // Coupon Code Handling
+        $discount = 0.00;
+        $couponCode = $_SESSION['coupon_code'] ?? '';
+        if ($couponCode) {
+            $stmt = $pdo->prepare("SELECT discount_percent FROM coupons WHERE code = ? AND expiry_date >= CURDATE() AND is_active = 1");
+            $stmt->execute([$couponCode]);
+            $cData = $stmt->fetch();
+            if ($cData) {
+                $discountPct = (int)$cData['discount_percent'];
+                $discount = ($subtotal * $discountPct) / 100;
+            } else {
+                unset($_SESSION['coupon_code']);
+            }
+        }
+        
+        $taxable = $subtotal - $discount;
+        $gst = ($taxable * 5) / 100;
+        return (float)($taxable + $gst);
+    }
+}
+
 try {
     switch ($action) {
         case 'add':
@@ -49,9 +96,37 @@ try {
                 exit();
             }
 
+            // Backend duplicate request lock: ignore duplicate 'add' requests for the same item within 800ms
+            $nowTime = microtime(true);
+            if (isset($_SESSION['last_add_request']) 
+                && $_SESSION['last_add_request']['item_id'] === $itemId 
+                && ($nowTime - $_SESSION['last_add_request']['time']) < 0.8) {
+                
+                $totalItems = array_sum($_SESSION['cart']);
+                echo json_encode([
+                    'success' => true, 
+                    'message' => "Added {$item['name']} to cart.", 
+                    'cart_count' => $totalItems,
+                    'total' => getCartTotal($pdo),
+                    'cart' => $_SESSION['cart']
+                ]);
+                exit();
+            }
+
+            $_SESSION['last_add_request'] = [
+                'item_id' => $itemId,
+                'time' => $nowTime
+            ];
+
             // Calculate current total quantity in cart
-            $currentCartQty = $_SESSION['cart'][$itemId] ?? 0;
-            $newQty = $currentCartQty + $quantity;
+            $currentCartQty = (int)($_SESSION['cart'][$itemId] ?? 0);
+            if ($currentCartQty <= 0) {
+                // Product does not exist: quantity = 1 (or requested delta)
+                $newQty = $quantity;
+            } else {
+                // Product already exists: quantity = previousQuantity + 1 (or requested delta)
+                $newQty = $currentCartQty + $quantity;
+            }
 
             if ($newQty > $item['remaining_quantity']) {
                 echo json_encode([
@@ -67,6 +142,7 @@ try {
                 'success' => true, 
                 'message' => "Added {$item['name']} to cart.", 
                 'cart_count' => $totalItems,
+                'total' => getCartTotal($pdo),
                 'cart' => $_SESSION['cart']
             ]);
             break;
@@ -105,6 +181,7 @@ try {
                 'success' => true, 
                 'message' => $msg, 
                 'cart_count' => $totalItems,
+                'total' => getCartTotal($pdo),
                 'cart' => $_SESSION['cart']
             ]);
             break;
@@ -119,6 +196,7 @@ try {
                 'success' => true, 
                 'message' => 'Item removed from cart.', 
                 'cart_count' => $totalItems,
+                'total' => getCartTotal($pdo),
                 'cart' => $_SESSION['cart']
             ]);
             break;
@@ -129,6 +207,7 @@ try {
                 'success' => true, 
                 'message' => 'Cart cleared.', 
                 'cart_count' => 0,
+                'total' => 0.00,
                 'cart' => []
             ]);
             break;
@@ -228,9 +307,32 @@ try {
             }
             break;
 
-        case 'remove_coupon':
-            unset($_SESSION['coupon_code']);
-            echo json_encode(['success' => true, 'message' => 'Coupon code removed.']);
+        case 'toggle_favorite':
+        case 'favorite':
+            $itemId = (int)($_POST['menu_item_id'] ?? $_POST['item_id'] ?? $_GET['menu_item_id'] ?? $_GET['item_id'] ?? 0);
+            $userId = $_SESSION['user_id'] ?? 0;
+            $favAction = $_POST['action_type'] ?? $_POST['fav_action'] ?? null;
+            if ($userId > 0 && $itemId > 0) {
+                $stmt = $pdo->prepare("SELECT COUNT(*) FROM favorites WHERE user_id = ? AND menu_item_id = ?");
+                $stmt->execute([$userId, $itemId]);
+                $exists = ((int)$stmt->fetchColumn()) > 0;
+
+                if ($favAction === 'add' || (!$favAction && !$exists)) {
+                    if (!$exists) {
+                        $stmtAdd = $pdo->prepare("INSERT IGNORE INTO favorites (user_id, menu_item_id) VALUES (?, ?)");
+                        $stmtAdd->execute([$userId, $itemId]);
+                    }
+                    echo json_encode(['success' => true, 'status' => 'added', 'item_id' => $itemId]);
+                } else {
+                    if ($exists) {
+                        $stmtDel = $pdo->prepare("DELETE FROM favorites WHERE user_id = ? AND menu_item_id = ?");
+                        $stmtDel->execute([$userId, $itemId]);
+                    }
+                    echo json_encode(['success' => true, 'status' => 'removed', 'item_id' => $itemId]);
+                }
+            } else {
+                echo json_encode(['success' => false, 'status' => 'error', 'message' => 'Invalid user or item']);
+            }
             break;
 
         default:
