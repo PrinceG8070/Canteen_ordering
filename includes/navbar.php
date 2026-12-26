@@ -117,7 +117,7 @@ if (isLoggedIn()) {
                                     <i class="bi bi-wallet2"></i> Wallet: ₹<?php echo number_format($balance, 2); ?>
                                 </li>
                             <?php endif; ?>
-                            <li><a class="dropdown-item" href="<?php echo BASE_URL; ?>auth/logout.php"><i class="bi bi-box-arrow-right me-2"></i>Sign Out</a></li>
+                            <li><a class="dropdown-item dropdown-signout-item" href="<?php echo BASE_URL; ?>auth/logout.php"><i class="bi bi-box-arrow-right me-2"></i>Sign Out</a></li>
                         </ul>
                     </div>
                 <?php endif; ?>
@@ -166,7 +166,7 @@ if (isLoggedIn()) {
                                     <i class="bi bi-wallet2"></i> Wallet: ₹<?php echo number_format($balance, 2); ?>
                                 </li>
                             <?php endif; ?>
-                            <li><a class="dropdown-item" href="<?php echo BASE_URL; ?>auth/logout.php"><i class="bi bi-box-arrow-right me-2"></i>Sign Out</a></li>
+                            <li><a class="dropdown-item dropdown-signout-item" href="<?php echo BASE_URL; ?>auth/logout.php"><i class="bi bi-box-arrow-right me-2"></i>Sign Out</a></li>
                         </ul>
                     </div>
                 <?php else: ?>

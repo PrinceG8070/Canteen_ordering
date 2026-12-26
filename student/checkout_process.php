@@ -109,7 +109,7 @@ try {
     // 2. Fetch cart items and calculate totals
     $placeholders = implode(',', array_fill(0, count($_SESSION['cart']), '?'));
     $stmt = $pdo->prepare("
-        SELECT id, name, price, remaining_quantity, is_available 
+        SELECT id, name, price, remaining_quantity, is_available, available_from, available_until 
         FROM menu_items 
         WHERE id IN ($placeholders)
     ");
@@ -121,9 +121,13 @@ try {
 
     foreach ($dbItems as $item) {
         $qty = $_SESSION['cart'][$item['id']];
-        if (!$item['is_available'] || $qty > $item['remaining_quantity']) {
+        $availStatus = getItemAvailabilityStatus($item);
+        if (!$availStatus['available'] || $qty > $item['remaining_quantity']) {
             $pdo->rollBack();
-            $_SESSION['checkout_error'] = $item['name'] . " is out of stock or daily limit exceeded.";
+            $errDetail = !$availStatus['available'] 
+                ? (!empty($availStatus['schedule_text']) ? "{$item['name']} is only {$availStatus['schedule_text']}." : "{$item['name']} is {$availStatus['reason']}.")
+                : "{$item['name']} is out of stock or daily limit exceeded.";
+            $_SESSION['checkout_error'] = $errDetail;
             header("Location: browse.php?err=" . urlencode($_SESSION['checkout_error']));
             exit();
         }

@@ -1853,6 +1853,16 @@ blockquote {
     color: #D1D5DB !important;
     border-color: rgba(255, 255, 255, 0.12) !important;
 }
+.food-badge-schedule {
+    background: #E0F2FE !important;
+    color: #0284C7 !important;
+    border: 1px solid #BAE6FD !important;
+}
+[data-theme="dark"] .food-badge-schedule {
+    background: rgba(14, 165, 233, 0.15) !important;
+    color: #38BDF8 !important;
+    border-color: rgba(14, 165, 233, 0.3) !important;
+}
 
 /* Metadata Info Row (Rating / Calories / Prep Time) */
 .food-card-info-row {
@@ -2371,59 +2381,7 @@ h2.text-primary {
     border-radius: 999px !important;
 }
 
-/* Phase 6: Light Theme Pagination */
-.pagination-custom .page-link {
-    background-color: #FFFFFF !important;
-    border: 1px solid var(--border-color) !important;
-    color: var(--text-secondary) !important;
-    padding: 10px 18px !important;
-    font-size: 14px !important;
-    font-family: var(--font-primary) !important;
-    font-weight: 500 !important;
-    border-radius: 10px !important;
-    transition: all 200ms ease !important;
-}
-.pagination-custom .page-link:hover {
-    background-color: #FEF3C7 !important;
-    border-color: #F59E0B !important;
-    color: #D97706 !important;
-    transform: translateY(-1px) !important;
-    box-shadow: 0 4px 10px rgba(245, 158, 11, 0.15) !important;
-}
-.pagination-custom .page-item.active .page-link {
-    background: linear-gradient(135deg, #F59E0B 0%, #FB923C 100%) !important;
-    border-color: #F59E0B !important;
-    color: #FFFFFF !important;
-    box-shadow: 0 4px 14px rgba(245, 158, 11, 0.4) !important;
-}
-.pagination-custom .page-item.disabled .page-link {
-    background-color: #F3F4F6 !important;
-    border-color: #E5E7EB !important;
-    color: #9CA3AF !important;
-    cursor: not-allowed !important;
-    pointer-events: none !important; /* Blocks hover & click state transition */
-    box-shadow: none !important;
-    transform: none !important;
-}
-[data-theme="dark"] .pagination-custom .page-item.disabled .page-link {
-    background-color: #1F2937 !important;
-    border-color: rgba(255, 255, 255, 0.08) !important;
-    color: #6B7280 !important;
-    cursor: not-allowed !important;
-    pointer-events: none !important;
-    box-shadow: none !important;
-    transform: none !important;
-}
-[data-theme="dark"] .pagination-custom .page-link {
-    background-color: var(--bg-secondary) !important;
-    border-color: var(--border-color) !important;
-    color: var(--text-secondary) !important;
-}
-[data-theme="dark"] .pagination-custom .page-link:hover {
-    background-color: rgba(245, 158, 11, 0.1) !important;
-    border-color: rgba(245, 158, 11, 0.35) !important;
-    color: #F59E0B !important;
-}
+/* Phase 6: Core Pagination is comprehensively defined in Global UI Controls */
 
 
 /* ==========================================================================
@@ -5914,3 +5872,1036 @@ textarea:focus-visible,
     color: #DC2626;
     margin-right: 3px;
 }
+
+/* ============================================================
+   ADMIN SUITE RESPONSIVE & MOBILE-FRIENDLY DESIGN SYSTEM
+   ============================================================ */
+
+/* 1. Admin Sub-Navigation Chip Bar (Desktop Tabs & Mobile Touch Chips) */
+.admin-subnav-container {
+    width: 100%;
+    margin-bottom: 24px;
+}
+.admin-subnav-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 6px 4px 12px 4px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+}
+.admin-subnav-wrapper::-webkit-scrollbar {
+    height: 4px;
+}
+.admin-subnav-wrapper::-webkit-scrollbar-thumb {
+    background: rgba(255, 107, 53, 0.3);
+    border-radius: 4px;
+}
+.admin-subnav-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 18px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    color: var(--text-secondary);
+    font-family: var(--font-heading);
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    text-decoration: none;
+    transition: all var(--transition-fast);
+    flex-shrink: 0;
+    box-shadow: var(--shadow-sm);
+}
+.admin-subnav-chip:hover {
+    color: var(--primary);
+    border-color: var(--primary);
+    background: var(--primary-light);
+    transform: translateY(-2px);
+}
+.admin-subnav-chip.active {
+    color: #FFFFFF !important;
+    background: linear-gradient(135deg, #FF6B35 0%, #FF8A50 100%) !important;
+    border-color: transparent !important;
+    box-shadow: 0 4px 14px rgba(255, 107, 53, 0.35);
+}
+[data-theme="dark"] .admin-subnav-chip {
+    background: rgba(30, 30, 30, 0.85);
+    border-color: rgba(255, 255, 255, 0.08);
+}
+[data-theme="dark"] .admin-subnav-chip:hover {
+    background: rgba(255, 107, 53, 0.2);
+}
+
+/* 2. Admin KPI Stat Cards */
+.admin-kpi-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-lg);
+    padding: 20px;
+    transition: transform var(--transition-smooth), box-shadow var(--transition-smooth);
+    box-shadow: var(--shadow-md);
+    height: 100%;
+}
+.admin-kpi-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-lg);
+}
+[data-theme="dark"] .admin-kpi-card {
+    background: rgba(30, 30, 30, 0.85);
+    border-color: rgba(255, 255, 255, 0.08);
+}
+
+/* 3. Mobile Queue Cards (Displays on < 992px) */
+.mobile-queue-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow-sm);
+    transition: all var(--transition-fast);
+}
+.mobile-queue-card:hover {
+    border-color: var(--primary);
+    box-shadow: var(--shadow-md);
+}
+[data-theme="dark"] .mobile-queue-card {
+    background: #1E1E1E;
+    border-color: rgba(255, 255, 255, 0.08);
+}
+.mobile-queue-card .token-badge {
+    font-size: 20px;
+    font-weight: 800;
+    font-family: var(--font-heading);
+    padding: 6px 14px;
+    border-radius: 10px;
+    background: var(--primary-light);
+    color: var(--primary);
+    display: inline-block;
+}
+.mobile-queue-actions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    gap: 8px;
+    margin-top: 14px;
+}
+.mobile-queue-actions .btn {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 600;
+    border-radius: 10px;
+}
+
+/* 4. Responsive Search & Filter Bar for Admin Tables */
+.admin-search-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+.admin-search-input-wrap {
+    flex: 1 1 240px;
+    position: relative;
+}
+.admin-search-input-wrap input {
+    width: 100%;
+    height: 46px;
+    border-radius: 12px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    padding: 0 16px 0 42px;
+    font-size: 14px;
+    outline: none;
+    transition: all var(--transition-fast);
+}
+.admin-search-input-wrap input:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(255, 107, 53, 0.2);
+}
+.admin-search-input-wrap i {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-muted);
+    font-size: 16px;
+}
+[data-theme="dark"] .admin-search-input-wrap input {
+    background: #18181B;
+    border-color: rgba(255, 255, 255, 0.1);
+    color: #FAF9F6;
+}
+
+/* 5. Mobile Table Card Enhancements */
+@media (max-width: 991px) {
+    .desktop-table-view {
+        display: none !important;
+    }
+    .mobile-cards-view {
+        display: block !important;
+    }
+}
+@media (min-width: 992px) {
+    .desktop-table-view {
+        display: block !important;
+    }
+    .mobile-cards-view {
+        display: none !important;
+    }
+}
+
+/* 6. Admin Page Header Responsive Layout */
+.admin-header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+@media (max-width: 576px) {
+    .admin-header-row {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .admin-header-row > div:last-child {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        gap: 8px;
+    }
+    .admin-header-row .yg-btn,
+    .admin-header-row .btn {
+        width: 100%;
+        justify-content: center;
+    }
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   7. COMPACT MODERN TOGGLE SWITCH COMPONENT (.yg-toggle-btn)
+   ══════════════════════════════════════════════════════════════════ */
+.yg-toggle-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    cursor: pointer;
+    user-select: none;
+    margin: 0;
+    padding: 0;
+    vertical-align: middle;
+}
+
+.yg-toggle-btn .yg-toggle-input {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+    margin: 0;
+    pointer-events: none;
+}
+
+.yg-toggle-track {
+    display: inline-block;
+    position: relative;
+    width: 36px;
+    height: 20px;
+    background-color: #374151;
+    border-radius: 20px;
+    transition: background-color 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+    border: 1.5px solid rgba(255, 255, 255, 0.18);
+    flex-shrink: 0;
+    cursor: pointer;
+}
+
+.yg-toggle-thumb {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 13px;
+    height: 13px;
+    background-color: #FFFFFF;
+    border-radius: 50%;
+    transition: transform 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+}
+
+/* Checked (Active / Available) */
+.yg-toggle-input:checked + .yg-toggle-track {
+    background-color: #10B981 !important;
+    border-color: #059669 !important;
+}
+
+.yg-toggle-input:checked + .yg-toggle-track .yg-toggle-thumb {
+    transform: translateX(16px);
+}
+
+.yg-toggle-btn:hover .yg-toggle-track {
+    border-color: rgba(255, 255, 255, 0.35);
+}
+
+.yg-toggle-btn:focus-within .yg-toggle-track {
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.3);
+}
+
+/* Light Theme overrides */
+[data-theme="light"] .yg-toggle-track {
+    background-color: #CBD5E1;
+    border-color: #94A3B8;
+}
+
+[data-theme="light"] .yg-toggle-input:checked + .yg-toggle-track {
+    background-color: #10B981 !important;
+    border-color: #059669 !important;
+}
+
+/* Generic Bootstrap .form-switch fix to prevent oversized circle rendering */
+.form-check.form-switch .form-check-input {
+    width: 2.25em !important;
+    height: 1.25em !important;
+    margin-left: -2.5em !important;
+    background-color: #4B5563;
+    border-color: rgba(255, 255, 255, 0.2);
+    border-radius: 2em !important;
+    cursor: pointer;
+}
+.form-check.form-switch .form-check-input:checked {
+    background-color: #10B981 !important;
+    border-color: #059669 !important;
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   8. ACTIVE QUEUE ROLE-BASED COLOR PALETTE & TICKET CARD SYSTEM
+   🎓 Student: #FFF7E6 (Soft warm cream) | Border: #F97316 (Orange) | Accent: #F59E0B (Amber)
+   👨‍🏫 Teacher: #EFF6FF (Soft blue) | Border: #2563EB (Blue) | Accent: #3B82F6 (Light blue)
+   ══════════════════════════════════════════════════════════════════ */
+
+/* Queue Table Container & Spaced Card Rows */
+.desktop-table-view {
+    overflow-x: hidden !important;
+    width: 100% !important;
+}
+
+.queue-table {
+    border-collapse: separate !important;
+    border-spacing: 0 10px !important;
+    width: 100% !important;
+    margin-bottom: 0 !important;
+}
+
+.queue-table thead th {
+    border-bottom: none !important;
+    padding: 8px 12px !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.5px !important;
+    text-transform: uppercase !important;
+    color: var(--text-secondary) !important;
+    background: transparent !important;
+}
+
+.queue-table tbody tr {
+    transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.2s ease !important;
+}
+
+.queue-table tbody tr:hover {
+    transform: translateY(-2px) !important;
+}
+
+.queue-table tbody td {
+    padding: 11px 12px !important;
+    vertical-align: middle !important;
+    border-top: none !important;
+    border-bottom: none !important;
+    font-size: 0.9rem !important;
+}
+
+/* 🎓 Student Order Row & Mobile Card (#FFF7E6 Warm Cream) */
+.order-row-student {
+    background-color: #FFF7E6 !important;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.12) !important;
+}
+
+.order-row-student:hover {
+    box-shadow: 0 6px 18px rgba(245, 158, 11, 0.25) !important;
+}
+
+.order-row-student td {
+    background: #FFF7E6 !important;
+    color: #1E293B !important;
+}
+
+.order-row-student td:first-child {
+    border-top-left-radius: 12px !important;
+    border-bottom-left-radius: 12px !important;
+    border-left: 6px solid #F97316 !important;
+}
+
+.order-row-student td:last-child {
+    border-top-right-radius: 12px !important;
+    border-bottom-right-radius: 12px !important;
+}
+
+.order-row-student .customer-name {
+    color: #0F172A !important;
+    font-weight: 700 !important;
+    font-size: 0.95rem !important;
+}
+
+.order-row-student .pickup-slot {
+    color: #475569 !important;
+    font-weight: 600 !important;
+}
+
+.order-row-student .token-badge-student {
+    background: #FEF3C7 !important;
+    color: #B45309 !important;
+    border: 1.5px solid #F59E0B !important;
+    font-weight: 800 !important;
+    border-radius: 8px !important;
+    padding: 4px 10px !important;
+    font-size: 0.9rem !important;
+}
+
+/* 👨‍🏫 Teacher Order Row & Mobile Card (#EFF6FF Soft Blue) */
+.order-row-teacher {
+    background-color: #EFF6FF !important;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.12) !important;
+}
+
+.order-row-teacher:hover {
+    box-shadow: 0 6px 18px rgba(37, 99, 235, 0.25) !important;
+}
+
+.order-row-teacher td {
+    background: #EFF6FF !important;
+    color: #1E293B !important;
+}
+
+.order-row-teacher td:first-child {
+    border-top-left-radius: 12px !important;
+    border-bottom-left-radius: 12px !important;
+    border-left: 6px solid #2563EB !important;
+}
+
+.order-row-teacher td:last-child {
+    border-top-right-radius: 12px !important;
+    border-bottom-right-radius: 12px !important;
+}
+
+.order-row-teacher .customer-name {
+    color: #0F172A !important;
+    font-weight: 700 !important;
+    font-size: 0.95rem !important;
+}
+
+.order-row-teacher .pickup-slot {
+    color: #475569 !important;
+    font-weight: 600 !important;
+}
+
+.order-row-teacher .token-badge-teacher {
+    background: #DBEAFE !important;
+    color: #1E40AF !important;
+    border: 1.5px solid #3B82F6 !important;
+    font-weight: 800 !important;
+    border-radius: 8px !important;
+    padding: 4px 10px !important;
+    font-size: 0.9rem !important;
+}
+
+/* Mobile Queue Cards */
+.mobile-queue-card {
+    border-radius: 14px !important;
+    padding: 16px !important;
+    margin-bottom: 14px !important;
+    transition: transform 0.2s ease, box-shadow 0.2s ease !important;
+}
+
+.mobile-card-student {
+    background-color: #FFF7E6 !important;
+    border-left: 6px solid #F97316 !important;
+    color: #1E293B !important;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12) !important;
+}
+
+.mobile-card-teacher {
+    background-color: #EFF6FF !important;
+    border-left: 6px solid #2563EB !important;
+    color: #1E293B !important;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12) !important;
+}
+
+.mobile-queue-card h6 {
+    color: #0F172A !important;
+    font-weight: 700 !important;
+}
+
+/* High Contrast Status Badges on Order Cards */
+.status-badge {
+    padding: 5px 12px !important;
+    border-radius: 20px !important;
+    font-weight: 700 !important;
+    font-size: 0.8rem !important;
+    letter-spacing: 0.3px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+}
+
+.status-placed {
+    background-color: #E0F2FE !important;
+    color: #0369A1 !important;
+    border: 1px solid #BAE6FD !important;
+}
+
+.status-accepted {
+    background-color: #FEF3C7 !important;
+    color: #92400E !important;
+    border: 1px solid #FDE68A !important;
+}
+
+.status-preparing {
+    background-color: #FFEDD5 !important;
+    color: #C2410C !important;
+    border: 1px solid #FED7AA !important;
+}
+
+.status-ready {
+    background-color: #DCFCE7 !important;
+    color: #15803D !important;
+    border: 1px solid #86EFAC !important;
+    animation: pulse 2s infinite !important;
+}
+
+.status-collected {
+    background-color: #F1F5F9 !important;
+    color: #475569 !important;
+    border: 1px solid #CBD5E1 !important;
+}
+
+.status-cancelled {
+    background-color: #FEE2E2 !important;
+    color: #DC2626 !important;
+    border: 1px solid #FECACA !important;
+}
+
+/* High-Impact Order Action Buttons */
+.btn-action-accept {
+    background: linear-gradient(135deg, #2563EB, #1D4ED8) !important;
+    color: #FFFFFF !important;
+    border: none !important;
+    font-weight: 700 !important;
+    border-radius: 8px !important;
+    padding: 6px 14px !important;
+    font-size: 0.82rem !important;
+    box-shadow: 0 2px 6px rgba(37, 99, 235, 0.35) !important;
+    transition: transform 0.15s ease, box-shadow 0.15s ease !important;
+}
+
+.btn-action-accept:hover {
+    transform: translateY(-1px) !important;
+    box-shadow: 0 4px 10px rgba(37, 99, 235, 0.5) !important;
+    color: #FFFFFF !important;
+}
+
+.btn-action-prepare {
+    background: linear-gradient(135deg, #F59E0B, #D97706) !important;
+    color: #FFFFFF !important;
+    border: none !important;
+    font-weight: 700 !important;
+    border-radius: 8px !important;
+    padding: 6px 14px !important;
+    font-size: 0.82rem !important;
+    box-shadow: 0 2px 6px rgba(245, 158, 11, 0.4) !important;
+    transition: transform 0.15s ease, box-shadow 0.15s ease !important;
+}
+
+.btn-action-prepare:hover {
+    transform: translateY(-1px) !important;
+    box-shadow: 0 4px 10px rgba(245, 158, 11, 0.6) !important;
+    color: #FFFFFF !important;
+}
+
+.btn-action-ready {
+    background: linear-gradient(135deg, #10B981, #059669) !important;
+    color: #FFFFFF !important;
+    border: none !important;
+    font-weight: 700 !important;
+    border-radius: 8px !important;
+    padding: 6px 14px !important;
+    font-size: 0.82rem !important;
+    box-shadow: 0 2px 6px rgba(16, 185, 129, 0.35) !important;
+    transition: transform 0.15s ease, box-shadow 0.15s ease !important;
+}
+
+.btn-action-ready:hover {
+    transform: translateY(-1px) !important;
+    box-shadow: 0 4px 10px rgba(16, 185, 129, 0.5) !important;
+    color: #FFFFFF !important;
+}
+
+.btn-action-complete {
+    background: #FFFFFF !important;
+    color: #059669 !important;
+    border: 1.5px solid #10B981 !important;
+    font-weight: 700 !important;
+    border-radius: 8px !important;
+    padding: 6px 14px !important;
+    font-size: 0.82rem !important;
+    transition: all 0.15s ease !important;
+}
+
+.btn-action-complete:hover {
+    background: #10B981 !important;
+    color: #FFFFFF !important;
+}
+
+.btn-action-cancel {
+    background: #FEE2E2 !important;
+    color: #DC2626 !important;
+    border: 1px solid #FCA5A5 !important;
+    font-weight: 700 !important;
+    border-radius: 8px !important;
+    padding: 6px 14px !important;
+    font-size: 0.82rem !important;
+    transition: all 0.15s ease !important;
+}
+
+.btn-action-cancel:hover {
+    background: #DC2626 !important;
+    color: #FFFFFF !important;
+    border-color: #DC2626 !important;
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   9. NAVBAR USER DROPDOWN & SIGN OUT RED HOVER EFFECT
+   ══════════════════════════════════════════════════════════════════ */
+.dropdown-menu {
+    border-radius: 12px !important;
+    padding: 6px !important;
+    border: 1px solid var(--border-glass) !important;
+    background-color: var(--bg-secondary) !important;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3) !important;
+    backdrop-filter: blur(12px) !important;
+    -webkit-backdrop-filter: blur(12px) !important;
+    min-width: 170px !important;
+}
+
+.dropdown-item {
+    border-radius: 8px !important;
+    padding: 8px 14px !important;
+    font-size: 13.5px !important;
+    font-weight: 500 !important;
+    color: var(--text-primary) !important;
+    transition: all 0.2s ease !important;
+    display: flex !important;
+    align-items: center !important;
+}
+
+/* Sign Out Red Hover Effect */
+.dropdown-item-danger,
+.dropdown-signout-item,
+.dropdown-item[href*="logout.php"] {
+    color: var(--text-primary) !important;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+.dropdown-item-danger i,
+.dropdown-signout-item i,
+.dropdown-item[href*="logout.php"] i {
+    transition: transform 0.2s ease, color 0.2s ease !important;
+    color: inherit;
+}
+
+.dropdown-item-danger:hover,
+.dropdown-item-danger:focus,
+.dropdown-signout-item:hover,
+.dropdown-signout-item:focus,
+.dropdown-item[href*="logout.php"]:hover,
+.dropdown-item[href*="logout.php"]:focus {
+    background-color: #EF4444 !important;
+    color: #FFFFFF !important;
+    font-weight: 600 !important;
+    box-shadow: 0 4px 12px rgba(239, 68, 68, 0.35) !important;
+}
+
+.dropdown-item-danger:hover i,
+.dropdown-item-danger:focus i,
+.dropdown-signout-item:hover i,
+.dropdown-signout-item:focus i,
+.dropdown-item[href*="logout.php"]:hover i,
+.dropdown-item[href*="logout.php"]:focus i {
+    color: #FFFFFF !important;
+    transform: translateX(2px) !important;
+}
+
+/* Sidebar Drawer Sign Out Hover Effect */
+.sidebar-signout-link {
+    transition: all 0.2s ease !important;
+}
+
+.sidebar-signout-link:hover {
+    background-color: #EF4444 !important;
+    color: #FFFFFF !important;
+    border-color: #EF4444 !important;
+    box-shadow: 0 4px 12px rgba(239, 68, 68, 0.35) !important;
+}
+
+.sidebar-signout-link:hover i {
+    color: #FFFFFF !important;
+}
+
+/* ============================================================
+   ADMIN WALLET & TRANSACTION LOGS ENHANCED STYLES
+   ============================================================ */
+
+/* Monetary Colors */
+.text-credit {
+    color: #10B981 !important;
+}
+.text-debit {
+    color: #EF4444 !important;
+}
+
+/* Transaction Type Badges */
+.tx-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 6px;
+    white-space: nowrap;
+}
+
+.tx-badge-recharge {
+    background: rgba(16, 185, 129, 0.15) !important;
+    color: #10B981 !important;
+    border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.tx-badge-order {
+    background: rgba(239, 68, 68, 0.15) !important;
+    color: #EF4444 !important;
+    border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.tx-badge-refund {
+    background: rgba(168, 85, 247, 0.15) !important;
+    color: #A855F7 !important;
+    border: 1px solid rgba(168, 85, 247, 0.3);
+}
+
+.tx-badge-adjustment {
+    background: rgba(59, 130, 246, 0.15) !important;
+    color: #3B82F6 !important;
+    border: 1px solid rgba(59, 130, 246, 0.3);
+}
+
+.tx-badge-cancel {
+    background: rgba(245, 158, 11, 0.15) !important;
+    color: #F59E0B !important;
+    border: 1px solid rgba(245, 158, 11, 0.3);
+}
+
+/* Segmented Toggle Buttons for Add / Deduct */
+.tx-type-toggle-group {
+    background: rgba(255, 255, 255, 0.04);
+    padding: 4px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.tx-toggle-btn {
+    cursor: pointer;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    user-select: none;
+    margin-bottom: 0;
+}
+
+.tx-toggle-btn:hover {
+    color: var(--text-primary);
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.tx-toggle-btn.tx-toggle-add.active {
+    background: #10B981 !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.35);
+}
+
+.tx-toggle-btn.tx-toggle-deduct.active {
+    background: #EF4444 !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 4px 12px rgba(239, 68, 68, 0.35);
+}
+
+/* Responsive Table / Cards Switcher */
+@media (min-width: 992px) {
+    .desktop-table-view {
+        display: block !important;
+    }
+    .mobile-cards-view {
+        display: none !important;
+    }
+}
+
+@media (max-width: 991.98px) {
+    .desktop-table-view {
+        display: none !important;
+    }
+    .mobile-cards-view {
+        display: block !important;
+    }
+    .tx-mobile-card {
+        word-break: break-word;
+    }
+}
+
+/* ============================================================
+   UNIVERSAL MODERN YUMMYGO PAGINATION (LIGHT & DARK THEMES)
+   ============================================================ */
+.pagination,
+ul.pagination,
+.pagination-custom,
+ul.pagination-custom {
+    display: inline-flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 6px !important;
+    list-style: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+
+.pagination .page-item,
+ul.pagination li.page-item,
+.pagination-custom .page-item,
+ul.pagination-custom li.page-item {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border: none !important;
+    list-style: none !important;
+    display: inline-block !important;
+}
+
+/* Base / Light Theme Page Links */
+.pagination .page-link,
+ul.pagination li.page-item a.page-link,
+.pagination-custom .page-link,
+ul.pagination-custom li.page-item a.page-link,
+.page-link {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-width: 38px !important;
+    height: 38px !important;
+    padding: 0 12px !important;
+    font-size: 13.5px !important;
+    font-weight: 600 !important;
+    font-family: var(--font-body, 'Inter', sans-serif) !important;
+    border-radius: 8px !important;
+    background-color: #FFFFFF !important;
+    border: 1px solid #E2E8F0 !important;
+    color: #475569 !important;
+    text-decoration: none !important;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05) !important;
+}
+
+/* Light Theme Hover */
+.pagination .page-link:hover,
+ul.pagination li.page-item a.page-link:hover,
+.pagination-custom .page-link:hover,
+ul.pagination-custom li.page-item a.page-link:hover,
+.page-link:hover {
+    background-color: #FFF7ED !important;
+    border-color: #FF6B35 !important;
+    color: #FF6B35 !important;
+    transform: translateY(-1px) !important;
+    box-shadow: 0 4px 10px rgba(255, 107, 53, 0.15) !important;
+}
+
+/* Active Page Item (Universal Brand Orange Gradient) */
+.pagination .page-item.active .page-link,
+ul.pagination li.page-item.active a.page-link,
+.pagination-custom .page-item.active .page-link,
+ul.pagination-custom li.page-item.active a.page-link,
+.page-item.active .page-link {
+    background: linear-gradient(135deg, #FF6B35 0%, #E65A28 100%) !important;
+    border-color: #FF6B35 !important;
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+    box-shadow: 0 3px 12px rgba(255, 107, 53, 0.4) !important;
+    transform: none !important;
+}
+
+/* Light Theme Disabled */
+.pagination .page-item.disabled .page-link,
+ul.pagination li.page-item.disabled a.page-link,
+.pagination-custom .page-item.disabled .page-link,
+ul.pagination-custom li.page-item.disabled a.page-link,
+.page-item.disabled .page-link {
+    background-color: #F1F5F9 !important;
+    border-color: #E2E8F0 !important;
+    color: #94A3B8 !important;
+    cursor: not-allowed !important;
+    pointer-events: none !important;
+    opacity: 0.65 !important;
+    transform: none !important;
+    box-shadow: none !important;
+}
+
+/* ────────────────────────────────────────────────────────────
+   Dark Theme Overrides
+   ──────────────────────────────────────────────────────────── */
+[data-theme="dark"] .pagination .page-link,
+[data-theme="dark"] ul.pagination li.page-item a.page-link,
+[data-theme="dark"] .pagination-custom .page-link,
+[data-theme="dark"] ul.pagination-custom li.page-item a.page-link,
+[data-theme="dark"] .page-link,
+.card-glass .pagination .page-link,
+.card-glass .pagination-custom .page-link {
+    background-color: rgba(255, 255, 255, 0.05) !important;
+    border-color: rgba(255, 255, 255, 0.12) !important;
+    color: #E5E7EB !important;
+    box-shadow: none !important;
+}
+
+[data-theme="dark"] .pagination .page-link:hover,
+[data-theme="dark"] ul.pagination li.page-item a.page-link:hover,
+[data-theme="dark"] .pagination-custom .page-link:hover,
+[data-theme="dark"] ul.pagination-custom li.page-item a.page-link:hover,
+[data-theme="dark"] .page-link:hover,
+.card-glass .pagination .page-link:hover,
+.card-glass .pagination-custom .page-link:hover {
+    background-color: rgba(255, 107, 53, 0.15) !important;
+    border-color: #FF6B35 !important;
+    color: #FF6B35 !important;
+    transform: translateY(-1px) !important;
+    box-shadow: 0 4px 10px rgba(255, 107, 53, 0.2) !important;
+}
+
+[data-theme="dark"] .pagination .page-item.active .page-link,
+[data-theme="dark"] ul.pagination li.page-item.active a.page-link,
+[data-theme="dark"] .pagination-custom .page-item.active .page-link,
+[data-theme="dark"] ul.pagination-custom li.page-item.active a.page-link,
+[data-theme="dark"] .page-item.active .page-link,
+.card-glass .pagination .page-item.active .page-link,
+.card-glass .pagination-custom .page-item.active .page-link {
+    background: linear-gradient(135deg, #FF6B35 0%, #E65A28 100%) !important;
+    border-color: #FF6B35 !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 4px 14px rgba(255, 107, 53, 0.45) !important;
+}
+
+[data-theme="dark"] .pagination .page-item.disabled .page-link,
+[data-theme="dark"] ul.pagination li.page-item.disabled a.page-link,
+[data-theme="dark"] .pagination-custom .page-item.disabled .page-link,
+[data-theme="dark"] ul.pagination-custom li.page-item.disabled a.page-link,
+[data-theme="dark"] .page-item.disabled .page-link,
+.card-glass .pagination .page-item.disabled .page-link,
+.card-glass .pagination-custom .page-item.disabled .page-link {
+    background-color: rgba(255, 255, 255, 0.02) !important;
+    border-color: rgba(255, 255, 255, 0.05) !important;
+    color: rgba(255, 255, 255, 0.25) !important;
+    cursor: not-allowed !important;
+    pointer-events: none !important;
+    opacity: 0.5 !important;
+    transform: none !important;
+    box-shadow: none !important;
+}
+
+/* ============================================================
+   WALLET BATCH FILE UPLOAD DROPZONE & PREVIEW MODAL
+   ============================================================ */
+.upload-dropzone {
+    border: 2px dashed rgba(255, 255, 255, 0.2);
+    border-radius: 12px;
+    padding: 24px 16px;
+    text-align: center;
+    background: rgba(255, 255, 255, 0.02);
+    cursor: pointer;
+    transition: all 0.25s ease;
+    position: relative;
+}
+
+.upload-dropzone:hover,
+.upload-dropzone.drag-over {
+    border-color: #FF6B35;
+    background: rgba(255, 107, 53, 0.06);
+    transform: scale(1.01);
+}
+
+[data-theme="light"] .upload-dropzone {
+    border-color: #CBD5E1;
+    background: #F8FAFC;
+}
+
+[data-theme="light"] .upload-dropzone:hover,
+[data-theme="light"] .upload-dropzone.drag-over {
+    border-color: #FF6B35;
+    background: #FFF7ED;
+}
+
+.batch-file-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: 8px;
+    background: rgba(255, 107, 53, 0.12);
+    border: 1px solid rgba(255, 107, 53, 0.25);
+    color: #FF6B35;
+    font-weight: 600;
+    font-size: 12.5px;
+}
+
+.batch-status-valid {
+    background: rgba(16, 185, 129, 0.15) !important;
+    color: #10B981 !important;
+    border: 1px solid rgba(16, 185, 129, 0.3) !important;
+}
+
+.batch-status-invalid {
+    background: rgba(239, 68, 68, 0.15) !important;
+    color: #EF4444 !important;
+    border: 1px solid rgba(239, 68, 68, 0.3) !important;
+}
+
+.batch-status-warning {
+    background: rgba(245, 158, 11, 0.15) !important;
+    color: #F59E0B !important;
+    border: 1px solid rgba(245, 158, 11, 0.3) !important;
+}
+
+
+
+
+
+
+
+
+
+

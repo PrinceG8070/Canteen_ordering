@@ -6,14 +6,29 @@
 
 $pageTitle = "My Favorites";
 require_once __DIR__ . '/../includes/header.php';
+require_once __DIR__ . '/../includes/inventory_helper.php';
 requireRole(['student', 'teacher']);
 
 $userId = $_SESSION['user_id'];
 
 // Helper function to render a food card matching specifications
-function renderFoodCard($item, $cartQty, $isSoldOut) {
+function renderFoodCard($item, $cartQty = 0, $isSoldOut = false) {
+    // Evaluate availability & schedule status
+    $availStatus = function_exists('getItemAvailabilityStatus') ? getItemAvailabilityStatus($item) : [
+        'available' => !empty($item['is_available']),
+        'is_sold_out' => !empty($isSoldOut),
+        'is_disabled' => empty($item['is_available']),
+        'badge' => (!empty($item['is_available']) ? 'Active' : 'Unavailable'),
+        'schedule_text' => ''
+    ];
+
+    $isUnavailable = !$availStatus['available'];
+    $isItemSoldOut = !empty($availStatus['is_sold_out']) || $isSoldOut;
+    $isScheduledClosed = !empty($availStatus['is_scheduled_closed']);
+    $isItemDisabled = !empty($availStatus['is_disabled']);
+
     $badgesHtml = '';
-    if ($item['is_veg']) {
+    if (!empty($item['is_veg'])) {
         $badgesHtml .= '<span class="food-badge food-badge-veg">Veg</span>';
     } else {
         $badgesHtml .= '<span class="food-badge food-badge-nonveg">Non-Veg</span>';
@@ -21,36 +36,53 @@ function renderFoodCard($item, $cartQty, $isSoldOut) {
     if (isset($item['category_name']) && $item['category_name']) {
         $badgesHtml .= '<span class="food-badge food-badge-category">' . sanitize($item['category_name']) . '</span>';
     }
-    if ($item['is_high_protein']) {
+    if (!empty($item['is_high_protein'])) {
         $badgesHtml .= '<span class="food-badge food-badge-protein">High Protein</span>';
     }
-    if ($item['is_low_cal']) {
+    if (!empty($item['is_low_cal'])) {
         $badgesHtml .= '<span class="food-badge food-badge-cal">Low Cal</span>';
     }
-    if ($item['rating'] >= 4.8) {
+    if (!empty($item['rating']) && (float)$item['rating'] >= 4.8) {
         $badgesHtml .= '<span class="food-badge food-badge-bestseller">Bestseller</span>';
     }
+    if (!empty($availStatus['schedule_text'])) {
+        $scheduleBadgeTitle = sanitize($availStatus['schedule_text']);
+        $scheduleBadgeLabel = sanitize($availStatus['badge']);
+        $badgesHtml .= '<span class="food-badge food-badge-schedule" title="' . $scheduleBadgeTitle . '"><i class="bi bi-clock me-1"></i>' . $scheduleBadgeLabel . '</span>';
+    }
 
-    $favoritedClass = $item['is_favorited'] ? ' favorited' : '';
-    $starIcon = $item['is_favorited'] ? 'bi-star-fill text-warning' : 'bi-star';
+    $favoritedClass = !empty($item['is_favorited']) ? ' favorited' : '';
+    $starIcon = !empty($item['is_favorited']) ? 'bi-star-fill text-warning' : 'bi-star';
     $baseUrl = BASE_URL;
-    $imgPath = sanitize($item['image_path']);
-    $name = sanitize($item['name']);
-    $price = number_format($item['price'], 2);
-    $desc = sanitize($item['description']);
-    $rating = $item['rating'];
-    $calories = $item['calories'];
-    $prep = $item['prep_time'];
-    $itemId = $item['id'];
+    $imgPath = sanitize($item['image_path'] ?? '');
+    $name = sanitize($item['name'] ?? '');
+    $price = number_format((float)($item['price'] ?? 0), 2);
+    $desc = sanitize($item['description'] ?? '');
+    $rating = $item['rating'] ?? '4.5';
+    $calories = $item['calories'] ?? '350';
+    $prep = $item['prep_time'] ?? '15';
+    $itemId = (int)($item['id'] ?? 0);
 
-    $soldOutOverlay = $isSoldOut ? '
-        <div class="food-card-sold-out-overlay">
-            <span>SOLD OUT</span>
-        </div>' : '';
+    $overlayHtml = '';
+    $btnText = 'Add to Cart';
+    $btnDisabled = false;
 
-    $btnText = $isSoldOut ? 'Sold Out' : 'Add to Cart';
+    if ($isItemSoldOut) {
+        $overlayHtml = '<div class="food-card-sold-out-overlay"><span>SOLD OUT</span></div>';
+        $btnText = 'Sold Out';
+        $btnDisabled = true;
+    } elseif ($isScheduledClosed) {
+        $overlayHtml = '<div class="food-card-sold-out-overlay" style="color:#0284C7; font-size:0.85rem; text-align:center; padding:0 10px;"><span>CLOSED FOR SLOT</span></div>';
+        $btnText = 'Closed for Slot';
+        $btnDisabled = true;
+    } elseif ($isItemDisabled || $isUnavailable) {
+        $overlayHtml = '<div class="food-card-sold-out-overlay"><span>UNAVAILABLE</span></div>';
+        $btnText = 'Unavailable';
+        $btnDisabled = true;
+    }
+
     $qtyControls = '
-        <button type="button" class="btn-add-to-cart-yellow" onclick="buyNow(' . $itemId . ', this, event)" ' . ($isSoldOut ? 'disabled' : '') . ' aria-label="Add ' . $name . ' to cart" title="Add ' . $name . ' to cart">
+        <button type="button" class="btn-add-to-cart-yellow" onclick="buyNow(' . $itemId . ', this, event)" ' . ($btnDisabled ? 'disabled' : '') . ' aria-label="Add ' . $name . ' to cart" title="' . ($btnDisabled ? $btnText : 'Add ' . $name . ' to cart') . '">
             <i class="bi bi-cart-plus"></i>
             <span>' . $btnText . '</span>
         </button>';
@@ -59,10 +91,10 @@ function renderFoodCard($item, $cartQty, $isSoldOut) {
     <div class="food-card" id="fav-card-' . $itemId . '" data-food-card-id="' . $itemId . '">
         <div class="food-card-img-container">
             <button type="button" class="btn-favorite-circle favorited" data-favorite-id="' . $itemId . '" onclick="toggleFavorite(this, ' . $itemId . ', event); return false;" title="Remove ' . $name . ' from Favorites" aria-label="Remove ' . $name . ' from Favorites">
-                <i class="bi bi-star-fill text-warning"></i>
+                <i class="bi ' . $starIcon . '"></i>
             </button>
             <img src="' . getProductImageUrl($imgPath) . '" alt="' . $name . '" class="food-card-img" onload="this.classList.add(\'loaded\')" loading="lazy">
-            ' . $soldOutOverlay . '
+            ' . $overlayHtml . '
         </div>
 
         <div class="food-card-body">

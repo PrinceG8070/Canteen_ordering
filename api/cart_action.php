@@ -8,6 +8,7 @@
 header('Content-Type: application/json');
 
 require_once __DIR__ . '/../includes/auth_helper.php';
+require_once __DIR__ . '/../includes/inventory_helper.php';
 
 // Allow only student and teacher roles
 if (!isLoggedIn() || !hasRole(['student', 'teacher'])) {
@@ -28,44 +29,38 @@ if (!isset($_SESSION['cart'])) {
     $_SESSION['cart'] = [];
 }
 
+/**
+ * Helper function to calculate total cart price (including taxes/discounts)
+ */
 if (!function_exists('getCartTotal')) {
-    /**
-     * Calculates the current total price of the cart including discount and GST.
-     * @param PDO $pdo
-     * @return float
-     */
     function getCartTotal($pdo) {
         $subtotal = 0.00;
         if (!empty($_SESSION['cart'])) {
             $placeholders = implode(',', array_fill(0, count($_SESSION['cart']), '?'));
             $stmt = $pdo->prepare("SELECT id, price FROM menu_items WHERE id IN ($placeholders)");
             $stmt->execute(array_keys($_SESSION['cart']));
-            $dbItems = $stmt->fetchAll(PDO::FETCH_ASSOC);
-            
-            $prices = [];
-            foreach ($dbItems as $item) {
-                $prices[$item['id']] = (float)$item['price'];
+            $dbItems = $stmt->fetchAll();
+
+            $priceMap = [];
+            foreach ($dbItems as $row) {
+                $priceMap[$row['id']] = (float)$row['price'];
             }
-            
+
             foreach ($_SESSION['cart'] as $itemId => $qty) {
-                if (isset($prices[$itemId])) {
-                    $subtotal += $prices[$itemId] * $qty;
+                if (isset($priceMap[$itemId])) {
+                    $subtotal += $priceMap[$itemId] * $qty;
                 }
             }
         }
         
-        // Coupon Code Handling
         $discount = 0.00;
         $couponCode = $_SESSION['coupon_code'] ?? '';
-        if ($couponCode) {
+        if ($couponCode && !empty($_SESSION['cart'])) {
             $stmt = $pdo->prepare("SELECT discount_percent FROM coupons WHERE code = ? AND expiry_date >= CURDATE() AND is_active = 1");
             $stmt->execute([$couponCode]);
-            $cData = $stmt->fetch();
-            if ($cData) {
-                $discountPct = (int)$cData['discount_percent'];
-                $discount = ($subtotal * $discountPct) / 100;
-            } else {
-                unset($_SESSION['coupon_code']);
+            $coupon = $stmt->fetch();
+            if ($coupon) {
+                $discount = ($subtotal * $coupon['discount_percent']) / 100;
             }
         }
         
@@ -86,13 +81,22 @@ try {
                 exit();
             }
 
-            // Check availability and stock
-            $stmt = $pdo->prepare("SELECT remaining_quantity, is_available, name FROM menu_items WHERE id = ?");
+            // Check availability, schedule and stock
+            $stmt = $pdo->prepare("SELECT id, remaining_quantity, is_available, available_from, available_until, name FROM menu_items WHERE id = ?");
             $stmt->execute([$itemId]);
             $item = $stmt->fetch();
 
-            if (!$item || !$item['is_available']) {
-                echo json_encode(['success' => false, 'message' => 'Food item is currently sold out.']);
+            if (!$item) {
+                echo json_encode(['success' => false, 'message' => 'Food item not found.']);
+                exit();
+            }
+
+            $availStatus = getItemAvailabilityStatus($item);
+            if (!$availStatus['available']) {
+                $errReason = !empty($availStatus['schedule_text']) 
+                    ? "{$item['name']} is only {$availStatus['schedule_text']}."
+                    : "{$item['name']} is currently {$availStatus['reason']}.";
+                echo json_encode(['success' => false, 'message' => $errReason]);
                 exit();
             }
 
@@ -160,11 +164,25 @@ try {
                 unset($_SESSION['cart'][$itemId]);
                 $msg = "Item removed.";
             } else {
-                // Check stock
-                $stmt = $pdo->prepare("SELECT remaining_quantity, name FROM menu_items WHERE id = ?");
+                // Check availability, schedule and stock
+                $stmt = $pdo->prepare("SELECT id, remaining_quantity, is_available, available_from, available_until, name FROM menu_items WHERE id = ?");
                 $stmt->execute([$itemId]);
                 $item = $stmt->fetch();
- 
+
+                if (!$item) {
+                    echo json_encode(['success' => false, 'message' => 'Food item not found.']);
+                    exit();
+                }
+
+                $availStatus = getItemAvailabilityStatus($item);
+                if (!$availStatus['available']) {
+                    $errReason = !empty($availStatus['schedule_text']) 
+                        ? "{$item['name']} is only {$availStatus['schedule_text']}."
+                        : "{$item['name']} is currently {$availStatus['reason']}.";
+                    echo json_encode(['success' => false, 'message' => $errReason]);
+                    exit();
+                }
+
                 if ($quantity > $item['remaining_quantity']) {
                     echo json_encode([
                         'success' => false, 

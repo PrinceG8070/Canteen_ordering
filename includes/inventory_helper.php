@@ -132,3 +132,90 @@ function refundInventoryForOrder($pdo, $orderId) {
         error_log("Error in refundInventoryForOrder: " . $e->getMessage());
     }
 }
+
+/**
+ * Checks if a menu item is currently available considering active status, stock, and schedule window
+ * @param array $item
+ * @return array ['available' => bool, 'reason' => string, 'badge' => string, 'schedule_text' => string]
+ */
+function getItemAvailabilityStatus($item) {
+    if (empty($item['is_available']) || (int)$item['is_available'] === 0) {
+        return [
+            'available' => false,
+            'reason' => 'Currently Unavailable',
+            'badge' => 'Disabled',
+            'schedule_text' => '',
+            'is_disabled' => true
+        ];
+    }
+    if (isset($item['remaining_quantity']) && (int)$item['remaining_quantity'] <= 0) {
+        return [
+            'available' => false,
+            'reason' => 'Sold Out',
+            'badge' => 'Sold Out',
+            'schedule_text' => '',
+            'is_sold_out' => true
+        ];
+    }
+    
+    // Check schedule window if set
+    $hasFrom = !empty($item['available_from']) && $item['available_from'] !== '00:00:00';
+    $hasUntil = !empty($item['available_until']) && $item['available_until'] !== '00:00:00';
+    
+    if ($hasFrom || $hasUntil) {
+        $now = date('H:i:s');
+        $fromTime = $hasFrom ? $item['available_from'] : '00:00:00';
+        $untilTime = $hasUntil ? $item['available_until'] : '23:59:59';
+        
+        $fromFormatted = $hasFrom ? date('h:i A', strtotime($item['available_from'])) : '';
+        $untilFormatted = $hasUntil ? date('h:i A', strtotime($item['available_until'])) : '';
+        
+        $scheduleText = '';
+        if ($hasFrom && $hasUntil) {
+            $scheduleText = "Available: {$fromFormatted} - {$untilFormatted}";
+        } elseif ($hasUntil) {
+            $scheduleText = "Available till {$untilFormatted}";
+        } elseif ($hasFrom) {
+            $scheduleText = "Available from {$fromFormatted}";
+        }
+        
+        // Handle time comparison
+        if ($fromTime <= $untilTime) {
+            if ($now < $fromTime || $now > $untilTime) {
+                return [
+                    'available' => false,
+                    'reason' => 'Outside Serving Hours',
+                    'badge' => ($hasUntil ? "Till {$untilFormatted}" : "From {$fromFormatted}"),
+                    'schedule_text' => $scheduleText,
+                    'is_scheduled_closed' => true
+                ];
+            }
+        } else {
+            // Overnight window
+            if ($now < $fromTime && $now > $untilTime) {
+                return [
+                    'available' => false,
+                    'reason' => 'Outside Serving Hours',
+                    'badge' => ($hasUntil ? "Till {$untilFormatted}" : "From {$fromFormatted}"),
+                    'schedule_text' => $scheduleText,
+                    'is_scheduled_closed' => true
+                ];
+            }
+        }
+        
+        return [
+            'available' => true,
+            'reason' => 'Available',
+            'badge' => 'Active',
+            'schedule_text' => $scheduleText,
+            'is_scheduled_open' => true
+        ];
+    }
+    
+    return [
+        'available' => true,
+        'reason' => 'Available',
+        'badge' => 'Active',
+        'schedule_text' => ''
+    ];
+}

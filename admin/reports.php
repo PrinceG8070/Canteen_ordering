@@ -120,25 +120,27 @@ try {
 
 <?php require_once __DIR__ . '/../includes/navbar.php'; ?>
 
-<div class="container yg-container my-5">
-    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+<div class="container yg-container my-4">
+    <div class="admin-header-row mb-4">
         <div>
-            <h2 class="text-primary mb-0" style="font-family: var(--font-heading);">Business Intelligence Reports</h2>
-            <p class="text-secondary small mb-0" style="font-family: var(--font-body);">Generate details of canteen sales, category metrics, cancel rates, and food wastage estimates</p>
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <span class="badge" style="background: linear-gradient(135deg, #FF6B35, #E65A28); color: #fff; font-size: 11px; font-weight: 700; letter-spacing: 0.5px; padding: 4px 8px; border-radius: 6px;">ANALYTICS</span>
+                <h2 class="text-primary mb-0" style="font-family: var(--font-heading); font-size: clamp(1.4rem, 3vw, 1.9rem);">Business Intelligence Reports</h2>
+            </div>
+            <p class="text-secondary small mb-0" style="font-family: var(--font-body);">Generate revenue metrics, food demand analytics, and waste estimates</p>
         </div>
-        <div class="d-flex gap-2">
-            <!-- Export buttons passing filter parameters -->
-            <a href="export.php?export_type=pdf&report_type=<?php echo $reportType; ?>&date_range=<?php echo $dateRange; ?>" target="_blank" class="yg-btn yg-btn-outline border-danger px-3 py-2" style="font-size: 14px; color: #EF4444 !important;"><i class="bi bi-file-earmark-pdf-fill me-1"></i>Export PDF</a>
-            <a href="export.php?export_type=csv&report_type=<?php echo $reportType; ?>&date_range=<?php echo $dateRange; ?>" class="yg-btn yg-btn-outline border-success px-3 py-2" style="font-size: 14px; color: #10B981 !important;"><i class="bi bi-file-earmark-spreadsheet-fill me-1"></i>Export Excel</a>
+        <div class="d-flex gap-2 flex-wrap">
+            <a href="export.php?export_type=pdf&report_type=<?php echo $reportType; ?>&date_range=<?php echo $dateRange; ?>" target="_blank" class="yg-btn yg-btn-outline border-danger px-3 py-2 d-flex align-items-center gap-1" style="font-size: 13px; color: #EF4444 !important; min-height: 40px;"><i class="bi bi-file-earmark-pdf-fill me-1"></i>Export PDF</a>
+            <a href="export.php?export_type=csv&report_type=<?php echo $reportType; ?>&date_range=<?php echo $dateRange; ?>" class="yg-btn yg-btn-outline border-success px-3 py-2 d-flex align-items-center gap-1" style="font-size: 13px; color: #10B981 !important; min-height: 40px;"><i class="bi bi-file-earmark-spreadsheet-fill me-1"></i>Export Excel</a>
         </div>
     </div>
 
     <!-- Filters Panel -->
-    <div class="card-glass p-4 mb-4" style="border-radius: var(--border-radius-lg);">
+    <div class="card-glass p-3 p-md-4 mb-4" style="border-radius: var(--border-radius-lg);">
         <form action="reports.php" method="GET" class="row g-3" style="font-family: var(--font-body);">
-            <div class="col-md-4">
+            <div class="col-12 col-md-4">
                 <label for="report-select" class="form-label text-secondary small fw-bold">Report Type</label>
-                <select class="yg-input form-glass-input" id="report-select" name="report_type" style="border-radius: 8px; padding: 10px 14px;">
+                <select class="yg-input form-glass-input" id="report-select" name="report_type" style="border-radius: 8px; padding: 10px 14px; font-size: 14px;">
                     <option value="revenue" <?php echo $reportType === 'revenue' ? 'selected' : ''; ?>>Revenue Report</option>
                     <option value="food_sales" <?php echo $reportType === 'food_sales' ? 'selected' : ''; ?>>Food Sales & Demand</option>
                     <option value="waste" <?php echo $reportType === 'waste' ? 'selected' : ''; ?>>Food Wastage Estimation</option>
@@ -146,17 +148,19 @@ try {
                 </select>
             </div>
             
-            <div class="col-md-4">
+            <div class="col-12 col-md-4">
                 <label for="range-select" class="form-label text-secondary small fw-bold">Timeframe (For Revenue)</label>
-                <select class="yg-input form-glass-input" id="range-select" name="date_range" style="border-radius: 8px; padding: 10px 14px;">
+                <select class="yg-input form-glass-input" id="range-select" name="date_range" style="border-radius: 8px; padding: 10px 14px; font-size: 14px;">
                     <option value="daily" <?php echo $dateRange === 'daily' ? 'selected' : ''; ?>>Today (Daily)</option>
                     <option value="weekly" <?php echo $dateRange === 'weekly' ? 'selected' : ''; ?>>Last 7 Days (Weekly)</option>
                     <option value="monthly" <?php echo $dateRange === 'monthly' ? 'selected' : ''; ?>>Last 30 Days (Monthly)</option>
                 </select>
             </div>
             
-            <div class="col-md-4 d-flex align-items-end">
-                <button type="submit" class="yg-btn yg-btn-primary w-100 py-3 mt-1">Generate Report</button>
+            <div class="col-12 col-md-4 d-flex align-items-end">
+                <button type="submit" class="yg-btn yg-btn-primary w-100 py-2.5 mt-1 d-flex align-items-center justify-content-center gap-2" style="min-height: 44px; font-weight: 600;">
+                    <i class="bi bi-funnel-fill"></i> Generate Report
+                </button>
             </div>
         </form>
     </div>
@@ -164,13 +168,15 @@ try {
     <!-- Data Display & Charts Grid -->
     <div class="row g-4 mb-5">
         <!-- Main Data Table -->
-        <div class="col-lg-8">
-            <div class="card-glass p-4 h-100" style="border-radius: var(--border-radius-lg);">
-                <h5 class="fw-bold text-primary mb-3" style="font-family: var(--font-heading);"><i class="bi bi-table me-2"></i><?php echo $reportTitle; ?></h5>
+        <div class="col-12 col-lg-8">
+            <div class="card-glass p-3 p-md-4 h-100" style="border-radius: var(--border-radius-lg);">
+                <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom" style="border-color: rgba(255,255,255,0.08) !important;">
+                    <h5 class="fw-bold text-primary mb-0" style="font-family: var(--font-heading); font-size: 1.1rem;"><i class="bi bi-table me-2"></i><?php echo $reportTitle; ?></h5>
+                </div>
                 
                 <div class="table-responsive">
                     <?php if ($reportType === 'revenue'): ?>
-                        <table class="table align-middle" style="font-family: var(--font-body);">
+                        <table class="table align-middle" style="font-family: var(--font-body); font-size: 14px;">
                             <thead>
                                 <tr style="font-family: var(--font-heading); font-weight: 700; color: var(--text-primary);">
                                     <th>Date</th>
@@ -191,7 +197,7 @@ try {
                             </tbody>
                         </table>
                     <?php elseif ($reportType === 'food_sales'): ?>
-                        <table class="table align-middle" style="font-family: var(--font-body);">
+                        <table class="table align-middle" style="font-family: var(--font-body); font-size: 14px;">
                             <thead>
                                 <tr style="font-family: var(--font-heading); font-weight: 700; color: var(--text-primary);">
                                     <th>Food Item</th>
@@ -212,7 +218,7 @@ try {
                             </tbody>
                         </table>
                     <?php elseif ($reportType === 'waste'): ?>
-                        <table class="table align-middle" style="font-family: var(--font-body);">
+                        <table class="table align-middle" style="font-family: var(--font-body); font-size: 14px;">
                             <thead>
                                 <tr style="font-family: var(--font-heading); font-weight: 700; color: var(--text-primary);">
                                     <th>Food Item</th>
@@ -235,13 +241,13 @@ try {
                             </tbody>
                         </table>
                     <?php elseif ($reportType === 'customers'): ?>
-                        <table class="table align-middle" style="font-family: var(--font-body);">
+                        <table class="table align-middle" style="font-family: var(--font-body); font-size: 14px;">
                             <thead>
                                 <tr style="font-family: var(--font-heading); font-weight: 700; color: var(--text-primary);">
                                     <th>User Role</th>
                                     <th>Total Orders</th>
                                     <th>Total Spending</th>
-                                    <th class="text-end">Average Ticket size</th>
+                                    <th class="text-end">Average Ticket</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -261,19 +267,19 @@ try {
         </div>
 
         <!-- Sidebar Analytics Charts (Busy Hours / Queue Stats) -->
-        <div class="col-lg-4 d-flex flex-column gap-4">
+        <div class="col-12 col-lg-4 d-flex flex-column gap-4">
             <!-- Busy Hours bar chart -->
-            <div class="card-glass p-4" style="border-radius: var(--border-radius-lg);">
+            <div class="card-glass p-3 p-md-4" style="border-radius: var(--border-radius-lg);">
                 <h6 class="fw-bold text-primary mb-3" style="font-family: var(--font-heading);"><i class="bi bi-clock-fill me-2"></i>Peak Ordering Hours</h6>
-                <div style="height: 180px; position: relative;">
+                <div style="height: 190px; position: relative;">
                     <canvas id="busyHoursChart"></canvas>
                 </div>
             </div>
             
             <!-- Order status pie chart -->
-            <div class="card-glass p-4" style="border-radius: var(--border-radius-lg);">
-                <h6 class="fw-bold text-primary mb-3" style="font-family: var(--font-heading);"><i class="bi bi-clipboard-check me-2"></i>Order Completion vs Cancel Rates</h6>
-                <div style="height: 180px; position: relative;">
+            <div class="card-glass p-3 p-md-4" style="border-radius: var(--border-radius-lg);">
+                <h6 class="fw-bold text-primary mb-3" style="font-family: var(--font-heading);"><i class="bi bi-pie-chart-fill me-2"></i>Order Status Breakdown</h6>
+                <div style="height: 190px; position: relative;">
                     <canvas id="cancelRatesChart"></canvas>
                 </div>
             </div>
@@ -283,7 +289,7 @@ try {
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    // 1. Busy hours chart
+    // 1. Busy hours chart with YummyGo Warm Theme Colors
     const ctxHours = document.getElementById('busyHoursChart').getContext('2d');
     new Chart(ctxHours, {
         type: 'bar',
@@ -292,8 +298,9 @@ document.addEventListener('DOMContentLoaded', function() {
             datasets: [{
                 label: 'Orders Count',
                 data: <?php echo json_encode($busyChartCounts); ?>,
-                backgroundColor: '#6366f1',
-                borderRadius: 5
+                backgroundColor: 'rgba(255, 107, 53, 0.85)',
+                hoverBackgroundColor: '#FF6B35',
+                borderRadius: 6
             }]
         },
         options: {
@@ -301,13 +308,13 @@ document.addEventListener('DOMContentLoaded', function() {
             maintainAspectRatio: false,
             plugins: { legend: { display: false } },
             scales: {
-                y: { beginAtZero: true, grid: { color: 'rgba(148, 163, 184, 0.1)' } },
-                x: { grid: { display: false } }
+                y: { beginAtZero: true, grid: { color: 'rgba(255, 255, 255, 0.05)' }, ticks: { color: '#9CA3AF', font: { size: 10 } } },
+                x: { grid: { display: false }, ticks: { color: '#9CA3AF', font: { size: 10 } } }
             }
         }
     });
 
-    // 2. Cancellation Rates chart
+    // 2. Cancellation Rates / Status Doughnut chart
     const ctxCancel = document.getElementById('cancelRatesChart').getContext('2d');
     new Chart(ctxCancel, {
         type: 'doughnut',
@@ -315,7 +322,7 @@ document.addEventListener('DOMContentLoaded', function() {
             labels: <?php echo json_encode($statusLabels); ?>,
             datasets: [{
                 data: <?php echo json_encode($statusCounts); ?>,
-                backgroundColor: ['#4f46e5', '#10b981', '#f59e0b', '#0ea5e9', '#64748b', '#ef4444'],
+                backgroundColor: ['#10B981', '#FF6B35', '#FFC107', '#3B82F6', '#64748B', '#EF4444'],
                 borderWidth: 0
             }]
         },
@@ -323,7 +330,7 @@ document.addEventListener('DOMContentLoaded', function() {
             responsive: true,
             maintainAspectRatio: false,
             plugins: {
-                legend: { position: 'bottom', labels: { boxWidth: 10, padding: 8 } }
+                legend: { position: 'bottom', labels: { boxWidth: 10, padding: 8, color: '#9CA3AF', font: { size: 11 } } }
             }
         }
     });

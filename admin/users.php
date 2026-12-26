@@ -13,7 +13,7 @@ $error = '';
 $success = '';
 
 // 1. Process Post Actions (Add / Edit / Reset Password)
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     // Validate CSRF
     if (!isset($_POST['csrf_token']) || !validateCSRFToken($_POST['csrf_token'])) {
         die("CSRF Token validation failed.");
@@ -288,13 +288,16 @@ if (isset($_GET['success'])) {
 
 <?php require_once __DIR__ . '/../includes/navbar.php'; ?>
 
-<div class="container yg-container my-5">
-    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+<div class="container yg-container my-4 my-md-5">
+
+    <div class="admin-header-row">
         <div>
-            <h2 class="text-primary mb-0" style="font-family: var(--font-heading);">User Management</h2>
-            <p class="text-secondary small mb-0" style="font-family: var(--font-body);">Manage registered students, teachers, and administrators</p>
+            <h2 class="text-primary mb-1 fw-bold" style="font-family: var(--font-heading);">User Management</h2>
+            <p class="text-secondary small mb-0" style="font-family: var(--font-body);">Manage registered students, faculty members, and administrators</p>
         </div>
-        <button class="yg-btn yg-btn-primary" data-bs-toggle="modal" data-bs-target="#userModal" onclick="openAddModal()"><i class="bi bi-person-plus me-1"></i>Add New User</button>
+        <button class="yg-btn yg-btn-primary d-flex align-items-center justify-content-center" data-bs-toggle="modal" data-bs-target="#userModal" onclick="openAddModal()">
+            <i class="bi bi-person-plus me-1"></i>Add New User
+        </button>
     </div>
 
     <?php if ($error): ?>
@@ -311,99 +314,378 @@ if (isset($_GET['success'])) {
         </div>
     <?php endif; ?>
 
-    <!-- User Search Bar -->
-    <div class="card-glass p-3 mb-4" style="border-radius: var(--border-radius-lg);">
-        <form action="users.php" method="GET" class="row g-2 align-items-center" style="font-family: var(--font-body);">
-            <div class="col-md-9 col-sm-8">
-                <div class="input-group">
-                    <span class="input-group-text bg-transparent border-end-0 text-secondary" style="border-color: var(--border-glass); border-radius: 8px 0 0 8px;"><i class="bi bi-search"></i></span>
-                    <input type="text" class="yg-input form-glass-input border-start-0" name="search" value="<?php echo sanitize($search); ?>" placeholder="Search by name, college ID, email, or role..." style="border-radius: 0 8px 8px 0;">
-                </div>
+    <!-- User Search & Filter Bar with Quick Role Switcher -->
+    <div class="admin-search-bar mb-4">
+        <div class="admin-search-input-wrap">
+            <i class="bi bi-search"></i>
+            <input type="text" id="userSearchInput" placeholder="Search by name, college ID, email, department..." onkeyup="filterUsersList()">
+        </div>
+        <div class="d-flex gap-2 align-items-center flex-wrap">
+            <div class="btn-group" role="group" id="roleTabGroup" style="background: var(--bg-secondary); border-radius: 12px; padding: 4px; border: 1px solid var(--border-glass);">
+                <button type="button" class="btn btn-sm btn-outline-secondary active fw-bold px-3" onclick="switchUserTab('all', this)" style="border-radius: 8px; border: none;">All (<?php echo count($users); ?>)</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary fw-bold px-3" onclick="switchUserTab('teacher', this)" style="border-radius: 8px; border: none; color: #3B82F6;"><i class="bi bi-person-badge-fill me-1"></i>Teachers (<?php echo count(array_filter($users, fn($u) => $u['role'] === 'teacher')); ?>)</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary fw-bold px-3" onclick="switchUserTab('student', this)" style="border-radius: 8px; border: none; color: #F59E0B;"><i class="bi bi-mortarboard-fill me-1"></i>Students (<?php echo count(array_filter($users, fn($u) => $u['role'] === 'student')); ?>)</button>
             </div>
-            <div class="col-md-3 col-sm-4 d-flex gap-2">
-                <button type="submit" class="yg-btn yg-btn-primary w-100 py-2">Search</button>
-                <a href="users.php" class="yg-btn yg-btn-secondary px-3 py-2"><i class="bi bi-x-lg"></i></a>
-            </div>
-        </form>
-    </div>
-
-    <!-- Users table -->
-    <div class="card-glass p-4 mb-5" style="border-radius: var(--border-radius-lg);">
-        <div class="table-responsive">
-            <table class="table align-middle" style="font-family: var(--font-body);">
-                <thead>
-                    <tr style="font-family: var(--font-heading); font-weight: 700; color: var(--text-primary);">
-                        <th>College ID / Name</th>
-                        <th>Email Address</th>
-                        <th>Department</th>
-                        <th>Phone</th>
-                        <th>Role</th>
-                        <th>Wallet Balance</th>
-                        <th>Status</th>
-                        <th class="text-end">Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php foreach ($users as $user): ?>
-                        <tr style="border-color: var(--border-glass) !important;">
-                            <td>
-                                <strong class="text-primary"><?php echo sanitize($user['college_id']); ?></strong><br>
-                                <span class="small text-secondary"><?php echo sanitize($user['full_name']); ?></span>
-                            </td>
-                            <td><?php echo sanitize($user['email']); ?></td>
-                            <td><?php echo sanitize($user['department'] ? $user['department'] : 'N/A'); ?></td>
-                            <td><?php echo sanitize($user['phone'] ? $user['phone'] : 'N/A'); ?></td>
-                            <td>
-                                <span class="badge <?php 
-                                    echo $user['role'] === 'admin' ? 'bg-primary' : 
-                                        ($user['role'] === 'teacher' ? 'bg-danger' : 'bg-secondary'); 
-                                    ?>" style="border-radius: 6px;">
-                                    <?php echo ucfirst($user['role']); ?>
-                                </span>
-                            </td>
-                            <td class="fw-bold">₹<?php echo number_format($user['wallet_balance'], 2); ?></td>
-                            <td>
-                                <?php if ($user['status'] === 'active'): ?>
-                                    <span class="yg-badge yg-badge-veg px-3 py-1 fw-bold" style="border-radius: 20px;">Active</span>
-                                <?php else: ?>
-                                    <span class="yg-badge yg-badge-nonveg px-3 py-1 fw-bold" style="border-radius: 20px;">Inactive</span>
-                                <?php endif; ?>
-                            </td>
-                            <td class="text-end">
-                                <div class="d-flex justify-content-end gap-1 align-items-center flex-wrap">
-                                    <button class="yg-btn yg-btn-outline btn-sm py-1 px-2" 
-                                            data-bs-toggle="modal" 
-                                            data-bs-target="#userModal" 
-                                            style="font-size: 11px; border-radius: 6px;"
-                                            onclick='openEditModal(<?php echo json_encode($user); ?>)'>
-                                        Edit
-                                    </button>
-                                    <button class="yg-btn yg-btn-outline btn-sm py-1 px-2 border-warning" 
-                                            data-bs-toggle="modal" 
-                                            data-bs-target="#passwordResetModal" 
-                                            style="font-size: 11px; border-radius: 6px; color: var(--color-warm-orange) !important;"
-                                            onclick="openResetModal(<?php echo $user['id']; ?>, '<?php echo sanitize($user['college_id']); ?>')">
-                                        Reset Pass
-                                    </button>
-                                    <a href="users.php?toggle_status=1&user_id=<?php echo $user['id']; ?>&csrf_token=<?php echo getCSRFToken(); ?>" class="yg-btn yg-btn-outline btn-sm py-1 px-2" style="font-size: 11px; border-radius: 6px;">
-                                        <?php echo $user['status'] === 'active' ? 'Deactivate' : 'Activate'; ?>
-                                    </a>
-                                    <a href="users.php?delete_user=<?php echo $user['id']; ?>&csrf_token=<?php echo getCSRFToken(); ?>" class="yg-btn yg-btn-outline btn-sm py-1 px-2 border-danger" style="font-size: 11px; border-radius: 6px; color: #EF4444 !important;" onclick="return confirm('Are you sure you want to delete this user?');">
-                                        Delete
-                                    </a>
-                                </div>
-                            </td>
-                        </tr>
-                    <?php endforeach; ?>
-                </tbody>
-            </table>
         </div>
     </div>
+
+    <?php
+    $teachers = array_values(array_filter($users, fn($u) => $u['role'] === 'teacher'));
+    $students = array_values(array_filter($users, fn($u) => $u['role'] === 'student'));
+    $admins = array_values(array_filter($users, fn($u) => $u['role'] === 'admin'));
+    ?>
+
+    <!-- ══════════════════════════════════════════════════════════════════
+         SECTION 1: 👨‍🏫 TEACHERS / FACULTY MEMBERS
+         ══════════════════════════════════════════════════════════════════ -->
+    <div class="user-role-section mb-5" id="section-teacher">
+        <div class="card-glass p-3 p-md-4" style="border-radius: var(--border-radius-lg); border-top: 4px solid #2563EB;">
+            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                <div class="d-flex align-items-center gap-2">
+                    <div style="width: 38px; height: 38px; border-radius: 10px; background: rgba(37,99,235,0.15); display: flex; align-items: center; justify-content: center; color: #3B82F6;">
+                        <i class="bi bi-person-badge-fill fs-5"></i>
+                    </div>
+                    <div>
+                        <h4 class="mb-0 fw-bold text-primary" style="font-family: var(--font-heading); font-size: 1.25rem;">Faculty & Teachers</h4>
+                        <p class="text-secondary small mb-0">Manage teaching staff accounts, priority slots, and faculty wallet balances</p>
+                    </div>
+                </div>
+                <span class="badge" style="background: rgba(37,99,235,0.15); color: #3B82F6; border: 1px solid rgba(59,130,246,0.3); font-size: 12px; font-weight: 700; border-radius: 20px; padding: 6px 14px;">
+                    <?php echo count($teachers); ?> Teachers
+                </span>
+            </div>
+
+            <?php if (count($teachers) === 0): ?>
+                <div class="text-center text-secondary py-4" id="empty-teachers-msg">
+                    <i class="bi bi-person-x fs-1 text-muted"></i>
+                    <p class="mt-2 fw-bold mb-0">No teachers found.</p>
+                </div>
+            <?php else: ?>
+                <!-- Desktop View (Non-slidable, Single Page Fitted) -->
+                <div class="desktop-table-view overflow-hidden">
+                    <table class="queue-table align-middle w-100" style="font-family: var(--font-body); table-layout: auto;">
+                        <thead>
+                            <tr>
+                                <th style="min-width: 130px;">Faculty ID / Name</th>
+                                <th>Email Address</th>
+                                <th>Department</th>
+                                <th>Phone</th>
+                                <th>Wallet Balance</th>
+                                <th>Status</th>
+                                <th class="text-end" style="min-width: 210px;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($teachers as $user): ?>
+                                <tr class="user-item-row order-row-teacher"
+                                    data-name="<?php echo strtolower(sanitize($user['college_id'] . ' ' . $user['full_name'] . ' ' . $user['email'] . ' ' . $user['department'] . ' ' . $user['phone'])); ?>"
+                                    data-role="teacher">
+                                    <td>
+                                        <span class="token-badge-teacher me-1">#<?php echo sanitize($user['college_id'] ?: 'FAC' . $user['id']); ?></span><br>
+                                        <strong class="customer-name"><?php echo sanitize($user['full_name']); ?></strong>
+                                    </td>
+                                    <td><i class="bi bi-envelope me-1 text-secondary"></i><?php echo sanitize($user['email']); ?></td>
+                                    <td><i class="bi bi-building me-1 text-secondary"></i><?php echo sanitize($user['department'] ?: 'N/A'); ?></td>
+                                    <td><i class="bi bi-telephone me-1 text-secondary"></i><?php echo sanitize($user['phone'] ?: 'N/A'); ?></td>
+                                    <td class="fw-bold" style="color: #15803D; font-size: 1.05rem; white-space: nowrap;">₹<?php echo number_format($user['wallet_balance'], 2); ?></td>
+                                    <td>
+                                        <?php if ($user['status'] === 'active'): ?>
+                                            <span class="status-badge status-ready" style="font-size: 11px; padding: 4px 10px;">Active</span>
+                                        <?php else: ?>
+                                            <span class="status-badge status-cancelled" style="font-size: 11px; padding: 4px 10px;">Inactive</span>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td class="text-end">
+                                        <div class="d-flex justify-content-end align-items-center gap-1 text-nowrap">
+                                            <button class="btn btn-action-accept btn-sm py-1 px-2" 
+                                                    data-bs-toggle="modal" 
+                                                    data-bs-target="#userModal" 
+                                                    onclick='openEditModal(<?php echo json_encode($user); ?>)'>
+                                                <i class="bi bi-pencil-square me-1"></i>Edit
+                                            </button>
+                                            <button class="btn btn-action-prepare btn-sm py-1 px-2" 
+                                                    title="Reset Password"
+                                                    data-bs-toggle="modal" 
+                                                    data-bs-target="#passwordResetModal" 
+                                                    onclick="openResetModal(<?php echo $user['id']; ?>, '<?php echo sanitize($user['college_id'] ?: $user['full_name']); ?>')">
+                                                <i class="bi bi-key-fill me-1"></i>Reset
+                                            </button>
+                                            <a href="users.php?toggle_status=1&user_id=<?php echo $user['id']; ?>&csrf_token=<?php echo getCSRFToken(); ?>" class="btn btn-action-complete btn-sm py-1 px-2">
+                                                <?php echo $user['status'] === 'active' ? 'Deactivate' : 'Activate'; ?>
+                                            </a>
+                                            <a href="users.php?delete_user=<?php echo $user['id']; ?>&csrf_token=<?php echo getCSRFToken(); ?>" class="btn btn-action-cancel btn-sm py-1 px-2" title="Delete User" onclick="return confirm('Are you sure you want to delete this teacher account?');">
+                                                <i class="bi bi-trash3-fill"></i>
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Mobile View -->
+                <div class="mobile-cards-view">
+                    <?php foreach ($teachers as $user): ?>
+                        <div class="mobile-queue-card mobile-card-teacher user-item-card"
+                             data-name="<?php echo strtolower(sanitize($user['college_id'] . ' ' . $user['full_name'] . ' ' . $user['email'] . ' ' . $user['department'] . ' ' . $user['phone'])); ?>"
+                             data-role="teacher">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <div>
+                                    <h6 class="mb-0 fw-bold fs-6 customer-name"><?php echo sanitize($user['full_name']); ?></h6>
+                                    <span class="token-badge-teacher">#<?php echo sanitize($user['college_id'] ?: 'FAC' . $user['id']); ?></span>
+                                </div>
+                                <span class="badge" style="background: linear-gradient(135deg, #2563EB, #3B82F6) !important; color: #FFFFFF !important; border-radius: 6px; font-weight: 700; font-size: 11px;">
+                                    <i class="bi bi-person-badge-fill me-1"></i>Teacher
+                                </span>
+                            </div>
+
+                            <div class="small text-muted mb-2">
+                                <div><i class="bi bi-envelope me-1"></i><?php echo sanitize($user['email']); ?></div>
+                                <?php if ($user['department']): ?>
+                                    <div><i class="bi bi-building me-1"></i><?php echo sanitize($user['department']); ?></div>
+                                <?php endif; ?>
+                                <?php if ($user['phone']): ?>
+                                    <div><i class="bi bi-telephone me-1"></i><?php echo sanitize($user['phone']); ?></div>
+                                <?php endif; ?>
+                            </div>
+
+                            <div class="d-flex justify-content-between align-items-center py-2 border-top border-bottom my-2" style="border-color: rgba(0,0,0,0.08) !important;">
+                                <div>
+                                    <span class="small text-secondary fw-semibold">Wallet:</span>
+                                    <span class="fw-bold fs-6 ms-1" style="color: #15803D;">₹<?php echo number_format($user['wallet_balance'], 2); ?></span>
+                                </div>
+                                <div>
+                                    <?php if ($user['status'] === 'active'): ?>
+                                        <span class="status-badge status-ready" style="font-size: 11px; padding: 4px 8px;">Active</span>
+                                    <?php else: ?>
+                                        <span class="status-badge status-cancelled" style="font-size: 11px; padding: 4px 8px;">Inactive</span>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
+
+                            <div class="mobile-queue-actions d-flex gap-2 flex-wrap">
+                                <button class="btn btn-action-accept flex-grow-1" data-bs-toggle="modal" data-bs-target="#userModal" onclick='openEditModal(<?php echo json_encode($user); ?>)'><i class="bi bi-pencil-square me-1"></i>Edit</button>
+                                <button class="btn btn-action-prepare flex-grow-1" data-bs-toggle="modal" data-bs-target="#passwordResetModal" onclick="openResetModal(<?php echo $user['id']; ?>, '<?php echo sanitize($user['college_id'] ?: $user['full_name']); ?>')"><i class="bi bi-key-fill me-1"></i>Password</button>
+                                <a href="users.php?toggle_status=1&user_id=<?php echo $user['id']; ?>&csrf_token=<?php echo getCSRFToken(); ?>" class="btn btn-action-complete"><?php echo $user['status'] === 'active' ? 'Deactivate' : 'Activate'; ?></a>
+                                <a href="users.php?delete_user=<?php echo $user['id']; ?>&csrf_token=<?php echo getCSRFToken(); ?>" class="btn btn-action-cancel px-3" onclick="return confirm('Delete this teacher?');"><i class="bi bi-trash3-fill"></i></a>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+        </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════════════════
+         SECTION 2: 🎓 STUDENTS
+         ══════════════════════════════════════════════════════════════════ -->
+    <div class="user-role-section mb-5" id="section-student">
+        <div class="card-glass p-3 p-md-4" style="border-radius: var(--border-radius-lg); border-top: 4px solid #F97316;">
+            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                <div class="d-flex align-items-center gap-2">
+                    <div style="width: 38px; height: 38px; border-radius: 10px; background: rgba(245,158,11,0.15); display: flex; align-items: center; justify-content: center; color: #F59E0B;">
+                        <i class="bi bi-mortarboard-fill fs-5"></i>
+                    </div>
+                    <div>
+                        <h4 class="mb-0 fw-bold text-primary" style="font-family: var(--font-heading); font-size: 1.25rem;">Students</h4>
+                        <p class="text-secondary small mb-0">Manage student accounts, meal wallet balances, and contact details</p>
+                    </div>
+                </div>
+                <span class="badge" style="background: rgba(245,158,11,0.15); color: #F59E0B; border: 1px solid rgba(249,115,22,0.3); font-size: 12px; font-weight: 700; border-radius: 20px; padding: 6px 14px;">
+                    <?php echo count($students); ?> Students
+                </span>
+            </div>
+
+            <?php if (count($students) === 0): ?>
+                <div class="text-center text-secondary py-4" id="empty-students-msg">
+                    <i class="bi bi-person-x fs-1 text-muted"></i>
+                    <p class="mt-2 fw-bold mb-0">No students found.</p>
+                </div>
+            <?php else: ?>
+                <!-- Desktop View (Non-slidable, Single Page Fitted) -->
+                <div class="desktop-table-view overflow-hidden">
+                    <table class="queue-table align-middle w-100" style="font-family: var(--font-body); table-layout: auto;">
+                        <thead>
+                            <tr>
+                                <th style="min-width: 130px;">Roll No / Name</th>
+                                <th>Email Address</th>
+                                <th>Department</th>
+                                <th>Phone</th>
+                                <th>Wallet Balance</th>
+                                <th>Status</th>
+                                <th class="text-end" style="min-width: 210px;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($students as $user): ?>
+                                <tr class="user-item-row order-row-student"
+                                    data-name="<?php echo strtolower(sanitize($user['college_id'] . ' ' . $user['full_name'] . ' ' . $user['email'] . ' ' . $user['department'] . ' ' . $user['phone'])); ?>"
+                                    data-role="student">
+                                    <td>
+                                        <span class="token-badge-student me-1">#<?php echo sanitize($user['college_id'] ?: 'STU' . $user['id']); ?></span><br>
+                                        <strong class="customer-name"><?php echo sanitize($user['full_name']); ?></strong>
+                                    </td>
+                                    <td><i class="bi bi-envelope me-1 text-secondary"></i><?php echo sanitize($user['email']); ?></td>
+                                    <td><i class="bi bi-building me-1 text-secondary"></i><?php echo sanitize($user['department'] ?: 'N/A'); ?></td>
+                                    <td><i class="bi bi-telephone me-1 text-secondary"></i><?php echo sanitize($user['phone'] ?: 'N/A'); ?></td>
+                                    <td class="fw-bold" style="color: #15803D; font-size: 1.05rem; white-space: nowrap;">₹<?php echo number_format($user['wallet_balance'], 2); ?></td>
+                                    <td>
+                                        <?php if ($user['status'] === 'active'): ?>
+                                            <span class="status-badge status-ready" style="font-size: 11px; padding: 4px 10px;">Active</span>
+                                        <?php else: ?>
+                                            <span class="status-badge status-cancelled" style="font-size: 11px; padding: 4px 10px;">Inactive</span>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td class="text-end">
+                                        <div class="d-flex justify-content-end align-items-center gap-1 text-nowrap">
+                                            <button class="btn btn-action-accept btn-sm py-1 px-2" 
+                                                    data-bs-toggle="modal" 
+                                                    data-bs-target="#userModal" 
+                                                    onclick='openEditModal(<?php echo json_encode($user); ?>)'>
+                                                <i class="bi bi-pencil-square me-1"></i>Edit
+                                            </button>
+                                            <button class="btn btn-action-prepare btn-sm py-1 px-2" 
+                                                    title="Reset Password"
+                                                    data-bs-toggle="modal" 
+                                                    data-bs-target="#passwordResetModal" 
+                                                    onclick="openResetModal(<?php echo $user['id']; ?>, '<?php echo sanitize($user['college_id'] ?: $user['full_name']); ?>')">
+                                                <i class="bi bi-key-fill me-1"></i>Reset
+                                            </button>
+                                            <a href="users.php?toggle_status=1&user_id=<?php echo $user['id']; ?>&csrf_token=<?php echo getCSRFToken(); ?>" class="btn btn-action-complete btn-sm py-1 px-2">
+                                                <?php echo $user['status'] === 'active' ? 'Deactivate' : 'Activate'; ?>
+                                            </a>
+                                            <a href="users.php?delete_user=<?php echo $user['id']; ?>&csrf_token=<?php echo getCSRFToken(); ?>" class="btn btn-action-cancel btn-sm py-1 px-2" title="Delete User" onclick="return confirm('Are you sure you want to delete this student account?');">
+                                                <i class="bi bi-trash3-fill"></i>
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Mobile View -->
+                <div class="mobile-cards-view">
+                    <?php foreach ($students as $user): ?>
+                        <div class="mobile-queue-card mobile-card-student user-item-card"
+                             data-name="<?php echo strtolower(sanitize($user['college_id'] . ' ' . $user['full_name'] . ' ' . $user['email'] . ' ' . $user['department'] . ' ' . $user['phone'])); ?>"
+                             data-role="student">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <div>
+                                    <h6 class="mb-0 fw-bold fs-6 customer-name"><?php echo sanitize($user['full_name']); ?></h6>
+                                    <span class="token-badge-student">#<?php echo sanitize($user['college_id'] ?: 'STU' . $user['id']); ?></span>
+                                </div>
+                                <span class="badge" style="background: linear-gradient(135deg, #F59E0B, #F97316) !important; color: #FFFFFF !important; border-radius: 6px; font-weight: 700; font-size: 11px;">
+                                    <i class="bi bi-mortarboard-fill me-1"></i>Student
+                                </span>
+                            </div>
+
+                            <div class="small text-muted mb-2">
+                                <div><i class="bi bi-envelope me-1"></i><?php echo sanitize($user['email']); ?></div>
+                                <?php if ($user['department']): ?>
+                                    <div><i class="bi bi-building me-1"></i><?php echo sanitize($user['department']); ?></div>
+                                <?php endif; ?>
+                                <?php if ($user['phone']): ?>
+                                    <div><i class="bi bi-telephone me-1"></i><?php echo sanitize($user['phone']); ?></div>
+                                <?php endif; ?>
+                            </div>
+
+                            <div class="d-flex justify-content-between align-items-center py-2 border-top border-bottom my-2" style="border-color: rgba(0,0,0,0.08) !important;">
+                                <div>
+                                    <span class="small text-secondary fw-semibold">Wallet:</span>
+                                    <span class="fw-bold fs-6 ms-1" style="color: #15803D;">₹<?php echo number_format($user['wallet_balance'], 2); ?></span>
+                                </div>
+                                <div>
+                                    <?php if ($user['status'] === 'active'): ?>
+                                        <span class="status-badge status-ready" style="font-size: 11px; padding: 4px 8px;">Active</span>
+                                    <?php else: ?>
+                                        <span class="status-badge status-cancelled" style="font-size: 11px; padding: 4px 8px;">Inactive</span>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
+
+                            <div class="mobile-queue-actions d-flex gap-2 flex-wrap">
+                                <button class="btn btn-action-accept flex-grow-1" data-bs-toggle="modal" data-bs-target="#userModal" onclick='openEditModal(<?php echo json_encode($user); ?>)'><i class="bi bi-pencil-square me-1"></i>Edit</button>
+                                <button class="btn btn-action-prepare flex-grow-1" data-bs-toggle="modal" data-bs-target="#passwordResetModal" onclick="openResetModal(<?php echo $user['id']; ?>, '<?php echo sanitize($user['college_id'] ?: $user['full_name']); ?>')"><i class="bi bi-key-fill me-1"></i>Password</button>
+                                <a href="users.php?toggle_status=1&user_id=<?php echo $user['id']; ?>&csrf_token=<?php echo getCSRFToken(); ?>" class="btn btn-action-complete"><?php echo $user['status'] === 'active' ? 'Deactivate' : 'Activate'; ?></a>
+                                <a href="users.php?delete_user=<?php echo $user['id']; ?>&csrf_token=<?php echo getCSRFToken(); ?>" class="btn btn-action-cancel px-3" onclick="return confirm('Delete this student?');"><i class="bi bi-trash3-fill"></i></a>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+        </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════════════════
+         SECTION 3: 🛡️ ADMINISTRATORS (If Any)
+         ══════════════════════════════════════════════════════════════════ -->
+    <?php if (count($admins) > 0): ?>
+    <div class="user-role-section mb-5" id="section-admin">
+        <div class="card-glass p-3 p-md-4" style="border-radius: var(--border-radius-lg); border-top: 4px solid #64748B;">
+            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                <div class="d-flex align-items-center gap-2">
+                    <div style="width: 38px; height: 38px; border-radius: 10px; background: rgba(100,116,139,0.15); display: flex; align-items: center; justify-content: center; color: #94A3B8;">
+                        <i class="bi bi-shield-lock-fill fs-5"></i>
+                    </div>
+                    <div>
+                        <h4 class="mb-0 fw-bold text-primary" style="font-family: var(--font-heading); font-size: 1.25rem;">Administrators</h4>
+                        <p class="text-secondary small mb-0">System administrative staff accounts</p>
+                    </div>
+                </div>
+                <span class="badge bg-secondary-subtle text-secondary-emphasis" style="border-radius: 20px; font-weight: 700; padding: 6px 14px;">
+                    <?php echo count($admins); ?> Admins
+                </span>
+            </div>
+
+            <!-- Desktop View -->
+            <div class="desktop-table-view overflow-hidden">
+                <table class="table align-middle w-100" style="font-family: var(--font-body); table-layout: auto;">
+                    <thead>
+                        <tr style="font-family: var(--font-heading); font-weight: 700; color: var(--text-primary);">
+                            <th>Admin / Name</th>
+                            <th>Email Address</th>
+                            <th>Department</th>
+                            <th>Phone</th>
+                            <th>Status</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($admins as $user): ?>
+                            <tr class="user-item-row"
+                                data-name="<?php echo strtolower(sanitize($user['college_id'] . ' ' . $user['full_name'] . ' ' . $user['email'] . ' ' . $user['department'] . ' ' . $user['phone'])); ?>"
+                                data-role="admin"
+                                style="border-color: var(--border-glass) !important;">
+                                <td>
+                                    <strong class="text-secondary"><?php echo sanitize($user['full_name']); ?></strong>
+                                </td>
+                                <td><?php echo sanitize($user['email']); ?></td>
+                                <td><?php echo sanitize($user['department'] ? $user['department'] : 'IT / Administration'); ?></td>
+                                <td><?php echo sanitize($user['phone'] ? $user['phone'] : 'N/A'); ?></td>
+                                <td><span class="yg-badge yg-badge-veg px-3 py-1 fw-bold" style="border-radius: 20px;">Active</span></td>
+                                <td class="text-end">
+                                    <div class="d-flex justify-content-end gap-1 align-items-center flex-wrap">
+                                        <button class="btn btn-outline-primary btn-sm px-2 py-1" data-bs-toggle="modal" data-bs-target="#userModal" onclick='openEditModal(<?php echo json_encode($user); ?>)'><i class="bi bi-pencil me-1"></i>Edit</button>
+                                        <button class="btn btn-outline-warning btn-sm px-2 py-1 text-dark" data-bs-toggle="modal" data-bs-target="#passwordResetModal" onclick="openResetModal(<?php echo $user['id']; ?>, '<?php echo sanitize($user['full_name']); ?>')"><i class="bi bi-key me-1"></i>Reset</button>
+                                    </div>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <?php endif; ?>
+</div>
 </div>
 
 <!-- Modal: Add / Edit User -->
 <div class="modal fade" id="userModal" tabindex="-1" aria-labelledby="userModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content yg-modal-content border-0 card-glass" style="border-radius: var(--border-radius-lg);">
             <form action="users.php" method="POST">
                 <input type="hidden" name="csrf_token" value="<?php echo getCSRFToken(); ?>">
@@ -414,31 +696,31 @@ if (isset($_GET['success'])) {
                     <h5 class="modal-title fw-bold text-primary" id="userModalLabel">Add New User</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <div class="modal-body py-4">
+                <div class="modal-body py-3">
                     <div class="mb-3" id="field-fullname">
                         <label for="modal-fullname" class="form-label text-secondary small fw-bold">Full Name</label>
-                        <input type="text" class="yg-input form-glass-input" id="modal-fullname" name="full_name" required placeholder="Enter full name" style="border-radius: 8px;">
+                        <input type="text" class="form-control form-glass-input" id="modal-fullname" name="full_name" required placeholder="Enter full name" style="border-radius: 10px; height: 46px;">
                     </div>
                     <div class="mb-3" id="field-collegeid">
                         <label for="modal-collegeid" class="form-label text-secondary small fw-bold">College ID (Roll No / Faculty ID / Admin ID)</label>
-                        <input type="text" class="yg-input form-glass-input" id="modal-collegeid" name="college_id" required placeholder="e.g. AIML24015, FAC102" style="border-radius: 8px;">
+                        <input type="text" class="form-control form-glass-input" id="modal-collegeid" name="college_id" required placeholder="e.g. AIML24015, FAC102" style="border-radius: 10px; height: 46px;">
                     </div>
                     <div class="mb-3" id="field-email">
                         <label for="modal-email" class="form-label text-secondary small fw-bold">College Email Address</label>
-                        <input type="email" class="yg-input form-glass-input" id="modal-email" name="email" required placeholder="e.g. student123@college.edu" style="border-radius: 8px;">
+                        <input type="email" class="form-control form-glass-input" id="modal-email" name="email" required placeholder="e.g. student123@college.edu" style="border-radius: 10px; height: 46px;">
                     </div>
                     <div class="mb-3" id="field-password">
                         <label for="modal-password" class="form-label text-secondary small fw-bold">Temporary Password</label>
-                        <input type="password" class="yg-input form-glass-input" id="modal-password" name="password" placeholder="At least 6 characters" style="border-radius: 8px;">
+                        <input type="password" class="form-control form-glass-input" id="modal-password" name="password" placeholder="At least 6 characters" style="border-radius: 10px; height: 46px;">
                     </div>
                     <div class="row">
-                        <div class="col-md-6 mb-3">
+                        <div class="col-6 mb-3">
                             <label for="modal-phone" class="form-label text-secondary small fw-bold">Phone Number</label>
-                            <input type="tel" class="yg-input form-glass-input" id="modal-phone" name="phone" required placeholder="e.g. 9876543210" style="border-radius: 8px;">
+                            <input type="tel" class="form-control form-glass-input" id="modal-phone" name="phone" required placeholder="9876543210" style="border-radius: 10px; height: 46px;">
                         </div>
-                        <div class="col-md-6 mb-3">
+                        <div class="col-6 mb-3">
                             <label for="modal-role" class="form-label text-secondary small fw-bold">Access Role</label>
-                            <select class="yg-input form-glass-input" id="modal-role" name="role" required style="border-radius: 8px; padding: 10px 14px;">
+                            <select class="form-select form-glass-input" id="modal-role" name="role" required style="border-radius: 10px; height: 46px;">
                                 <option value="student">Student</option>
                                 <option value="teacher">Teacher</option>
                                 <option value="admin">Administrator</option>
@@ -446,26 +728,26 @@ if (isset($_GET['success'])) {
                         </div>
                     </div>
                     <div class="row">
-                        <div class="col-md-6 mb-3">
+                        <div class="col-6 mb-3">
                             <label for="modal-department" class="form-label text-secondary small fw-bold">Department</label>
-                            <input type="text" class="yg-input form-glass-input" id="modal-department" name="department" placeholder="e.g. Computer Science, IT" style="border-radius: 8px;">
+                            <input type="text" class="form-control form-glass-input" id="modal-department" name="department" placeholder="e.g. CS, IT" style="border-radius: 10px; height: 46px;">
                         </div>
-                        <div class="col-md-6 mb-3">
+                        <div class="col-6 mb-3">
                             <label for="modal-wallet" class="form-label text-secondary small fw-bold">Wallet Balance (₹)</label>
-                            <input type="number" step="0.01" class="yg-input form-glass-input" id="modal-wallet" name="wallet_balance" value="0.00" required style="border-radius: 8px;">
+                            <input type="number" step="0.01" class="form-control form-glass-input" id="modal-wallet" name="wallet_balance" value="0.00" required style="border-radius: 10px; height: 46px;">
                         </div>
                     </div>
-                    <div class="mb-3" id="field-status">
-                        <label for="modal-status" class="form-label text-secondary small fw-bold">Status</label>
-                        <select class="yg-input form-glass-input" id="modal-status" name="status" required style="border-radius: 8px; padding: 10px 14px;">
+                    <div class="mb-2" id="field-status">
+                        <label for="modal-status" class="form-label text-secondary small fw-bold">Account Status</label>
+                        <select class="form-select form-glass-input" id="modal-status" name="status" required style="border-radius: 10px; height: 46px;">
                             <option value="active">Active</option>
                             <option value="inactive">Inactive</option>
                         </select>
                     </div>
                 </div>
                 <div class="modal-footer border-0 pt-0">
-                    <button type="button" class="yg-btn yg-btn-outline" data-bs-dismiss="modal">Close</button>
-                    <button type="submit" class="yg-btn yg-btn-primary" id="modal-submit-btn">Save Account</button>
+                    <button type="button" class="btn btn-outline-secondary px-3" data-bs-dismiss="modal" style="border-radius: 10px;">Close</button>
+                    <button type="submit" class="btn btn-primary px-4" id="modal-submit-btn" style="border-radius: 10px;">Save User</button>
                 </div>
             </form>
         </div>
@@ -485,16 +767,16 @@ if (isset($_GET['success'])) {
                     <h5 class="modal-title fw-bold text-primary" id="pwdResetLabel">Reset Password</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <div class="modal-body py-4">
-                    <p class="small text-secondary mb-3">Set a new temporary password for user: <strong id="reset-username" class="text-primary"></strong></p>
+                <div class="modal-body py-3">
+                    <p class="small text-secondary mb-3">Set a new password for: <strong id="reset-username" class="text-primary"></strong></p>
                     <div class="mb-3">
                         <label for="reset-pwd" class="form-label text-secondary small fw-bold">New Password</label>
-                        <input type="password" class="yg-input form-glass-input" id="reset-pwd" name="password" required placeholder="Minimum 6 characters" minlength="6" style="border-radius: 8px;">
+                        <input type="password" class="form-control form-glass-input" id="reset-pwd" name="password" required placeholder="Minimum 6 characters" minlength="6" style="border-radius: 10px; height: 46px;">
                     </div>
                 </div>
                 <div class="modal-footer border-0 pt-0">
-                    <button type="button" class="yg-btn yg-btn-outline" data-bs-dismiss="modal">Close</button>
-                    <button type="submit" class="yg-btn yg-btn-primary" style="background: linear-gradient(135deg, var(--color-warm-yellow) 0%, var(--color-warm-orange) 100%) !important; border: none !important;">Confirm Reset</button>
+                    <button type="button" class="btn btn-outline-secondary px-3" data-bs-dismiss="modal" style="border-radius: 10px;">Close</button>
+                    <button type="submit" class="btn btn-warning px-4 text-dark fw-bold" style="border-radius: 10px;">Confirm Reset</button>
                 </div>
             </form>
         </div>
@@ -502,6 +784,67 @@ if (isset($_GET['success'])) {
 </div>
 
 <script>
+let currentActiveRoleTab = 'all';
+
+function switchUserTab(role, btn) {
+    currentActiveRoleTab = role;
+    
+    // Update button active state
+    if (btn) {
+        document.querySelectorAll('#roleTabGroup button').forEach(b => {
+            b.classList.remove('active');
+            b.style.background = 'transparent';
+            b.style.color = 'var(--text-secondary)';
+        });
+        btn.classList.add('active');
+        if (role === 'teacher') {
+            btn.style.background = 'linear-gradient(135deg, #2563EB, #3B82F6)';
+            btn.style.color = '#FFFFFF';
+        } else if (role === 'student') {
+            btn.style.background = 'linear-gradient(135deg, #F59E0B, #F97316)';
+            btn.style.color = '#FFFFFF';
+        } else {
+            btn.style.background = 'var(--border-glass)';
+            btn.style.color = 'var(--text-primary)';
+        }
+    }
+    
+    // Show/hide sections
+    const teacherSec = document.getElementById('section-teacher');
+    const studentSec = document.getElementById('section-student');
+    const adminSec = document.getElementById('section-admin');
+    
+    if (teacherSec) teacherSec.style.display = (role === 'all' || role === 'teacher') ? 'block' : 'none';
+    if (studentSec) studentSec.style.display = (role === 'all' || role === 'student') ? 'block' : 'none';
+    if (adminSec) adminSec.style.display = (role === 'all' || role === 'admin') ? 'block' : 'none';
+    
+    filterUsersList();
+}
+
+function filterUsersList() {
+    const searchVal = document.getElementById('userSearchInput').value.toLowerCase().trim();
+
+    // Desktop rows
+    const rows = document.querySelectorAll('.user-item-row');
+    rows.forEach(r => {
+        const text = r.getAttribute('data-name') || '';
+        const role = r.getAttribute('data-role') || '';
+        const matchSearch = (searchVal === '' || text.includes(searchVal));
+        const matchRole = (currentActiveRoleTab === 'all' || role === currentActiveRoleTab);
+        r.style.display = (matchSearch && matchRole) ? '' : 'none';
+    });
+
+    // Mobile cards
+    const cards = document.querySelectorAll('.user-item-card');
+    cards.forEach(c => {
+        const text = c.getAttribute('data-name') || '';
+        const role = c.getAttribute('data-role') || '';
+        const matchSearch = (searchVal === '' || text.includes(searchVal));
+        const matchRole = (currentActiveRoleTab === 'all' || role === currentActiveRoleTab);
+        c.style.display = (matchSearch && matchRole) ? '' : 'none';
+    });
+}
+
 function openAddModal() {
     document.getElementById('userModalLabel').innerText = "Add New User";
     document.getElementById('modal-action').value = "add";
@@ -554,4 +897,4 @@ function openResetModal(id, collegeId) {
 }
 </script>
 
-<?php require_once __DIR__ . '/../includes/footer.php'; ?>
+<?php require_once __DIR__ . '/../includes/footer.php'; ?>

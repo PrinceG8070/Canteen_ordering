@@ -6,6 +6,7 @@
 
 require_once __DIR__ . '/includes/auth_helper.php';
 require_once __DIR__ . '/includes/db_connect.php';
+require_once __DIR__ . '/includes/inventory_helper.php';
 
 // Fetch all categories
 $stmtCategories = $pdo->query("SELECT * FROM categories ORDER BY id ASC");
@@ -230,10 +231,14 @@ $categoryDescriptions = [
                                 <?php 
                                 $isBestseller = ($item['rating'] >= 4.8);
                                 $isVeg = (int)$item['is_veg'] === 1;
-                                $isSoldOut = (!(int)$item['is_available'] || (int)$item['remaining_quantity'] <= 0);
+                                $availStatus = getItemAvailabilityStatus($item);
+                                $isAvailable = $availStatus['available'];
+                                $isSoldOut = !empty($availStatus['is_sold_out']);
+                                $isScheduledClosed = !empty($availStatus['is_scheduled_closed']);
+                                $isDisabled = !empty($availStatus['is_disabled']);
                                 ?>
                                 <div class="col-12 col-md-6 col-lg-4 product-card-col" data-product-name="<?php echo strtolower(sanitize($item['name'])); ?>">
-                                    <div class="yg-card h-100 d-flex flex-column justify-content-between p-3 <?php echo $isSoldOut ? 'opacity-75' : ''; ?>">
+                                    <div class="yg-card h-100 d-flex flex-column justify-content-between p-3 <?php echo !$isAvailable ? 'opacity-75' : ''; ?>">
                                         <div>
                                             <!-- Product Image System (Phase 6 placeholder/rendering) -->
                                             <div class="position-relative overflow-hidden rounded-4 mb-3" style="height: 200px;">
@@ -246,21 +251,32 @@ $categoryDescriptions = [
                                                 <!-- Badges -->
                                                 <div class="position-absolute top-0 start-0 m-2 d-flex flex-column gap-1" style="z-index: 3;">
                                                     <?php if ($isVeg): ?>
-                                                        <span class="yg-badge yg-badge-veg"><i class="bi bi-dot" style="font-size: 1.5rem; line-height: 0.5;"></i> VEG</span>
+                                                         <span class="yg-badge yg-badge-veg"><i class="bi bi-dot" style="font-size: 1.5rem; line-height: 0.5;"></i> VEG</span>
                                                     <?php else: ?>
-                                                        <span class="yg-badge yg-badge-nonveg"><i class="bi bi-dot" style="font-size: 1.5rem; line-height: 0.5;"></i> NON-VEG</span>
+                                                         <span class="yg-badge yg-badge-nonveg"><i class="bi bi-dot" style="font-size: 1.5rem; line-height: 0.5;"></i> NON-VEG</span>
+                                                    <?php endif; ?>
+                                                    <?php if (!empty($availStatus['schedule_text'])): ?>
+                                                         <span class="food-badge food-badge-schedule" style="font-size: 10px; height: 20px;" title="<?php echo sanitize($availStatus['schedule_text']); ?>">
+                                                             <i class="bi bi-clock me-1"></i><?php echo sanitize($availStatus['badge']); ?>
+                                                         </span>
                                                     <?php endif; ?>
                                                 </div>
 
-                                                <?php if ($isBestseller && !$isSoldOut): ?>
+                                                <?php if ($isBestseller && $isAvailable): ?>
                                                     <div class="position-absolute top-0 end-0 m-2" style="z-index: 3;">
-                                                        <span class="yg-badge yg-badge-bestseller">⭐ BESTSELLER</span>
+                                                         <span class="yg-badge yg-badge-bestseller">⭐ BESTSELLER</span>
                                                     </div>
                                                 <?php endif; ?>
 
-                                                <?php if ($isSoldOut): ?>
+                                                <?php if (!$isAvailable): ?>
                                                     <div class="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center" style="background: rgba(0,0,0,0.45); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); z-index: 2;">
-                                                        <span class="fw-bold text-white px-3 py-2 rounded-pill" style="background: var(--accent); font-size: 12px; letter-spacing: 0.08em;">SOLD OUT</span>
+                                                        <?php if ($isSoldOut): ?>
+                                                            <span class="fw-bold text-white px-3 py-2 rounded-pill" style="background: var(--accent); font-size: 12px; letter-spacing: 0.08em;">SOLD OUT</span>
+                                                        <?php elseif ($isScheduledClosed): ?>
+                                                            <span class="fw-bold text-white px-3 py-2 rounded-pill" style="background: #0284C7; font-size: 11px; letter-spacing: 0.05em;">CLOSED FOR SLOT</span>
+                                                        <?php else: ?>
+                                                            <span class="fw-bold text-white px-3 py-2 rounded-pill" style="background: #64748B; font-size: 11px; letter-spacing: 0.05em;">UNAVAILABLE</span>
+                                                        <?php endif; ?>
                                                     </div>
                                                 <?php endif; ?>
                                             </div>
@@ -281,9 +297,9 @@ $categoryDescriptions = [
                                                 <span><i class="bi bi-fire me-1"></i> <?php echo $item['calories']; ?> kcal</span>
                                             </div>
 
-                                            <?php if ($isSoldOut): ?>
+                                            <?php if (!$isAvailable): ?>
                                                 <button class="yg-btn yg-btn-outline w-100 justify-content-center" disabled style="cursor: not-allowed; opacity: 0.65;">
-                                                    OUT OF STOCK
+                                                    <?php echo $isSoldOut ? 'OUT OF STOCK' : ($isScheduledClosed ? 'CLOSED FOR SLOT' : 'UNAVAILABLE'); ?>
                                                 </button>
                                             <?php else: ?>
                                                 <?php 

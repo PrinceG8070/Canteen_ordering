@@ -76,6 +76,8 @@ CREATE TABLE IF NOT EXISTS `menu_items` (
   `is_veg` TINYINT(1) DEFAULT 1,
   -- 1 = Veg, 0 = Non-veg
   `is_available` TINYINT(1) DEFAULT 1,
+  `available_from` TIME DEFAULT NULL,
+  `available_until` TIME DEFAULT NULL,
   `daily_limit` INT DEFAULT 100,
   `remaining_quantity` INT DEFAULT 100,
   `is_high_protein` TINYINT(1) DEFAULT 0,

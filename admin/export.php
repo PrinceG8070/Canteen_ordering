@@ -84,6 +84,103 @@ try {
         $stmt->execute();
         $reportData = $stmt->fetchAll();
     }
+    
+    elseif ($reportType === 'transactions') {
+        $searchQuery = trim($_GET['search'] ?? '');
+        $typeFilter = trim($_GET['type'] ?? 'all');
+        $dateRange = trim($_GET['date_range'] ?? 'all');
+        $dateFrom = trim($_GET['date_from'] ?? '');
+        $dateTo = trim($_GET['date_to'] ?? '');
+
+        $whereClauses = ["(
+            a.action LIKE :w1 
+            OR a.action LIKE :w2 
+            OR a.action LIKE :w3 
+            OR a.action LIKE :w4 
+            OR a.action LIKE :w5 
+            OR a.action LIKE :w6 
+            OR a.action LIKE :w7
+        )"];
+
+        $params = [
+            ':w1' => '%wallet%',
+            ':w2' => '%credit%',
+            ':w3' => '%recharge%',
+            ':w4' => '%refund%',
+            ':w5' => '%adjusted%',
+            ':w6' => '%Placed order%',
+            ':w7' => '%Cancelled order%'
+        ];
+
+        if (!empty($searchQuery)) {
+            $whereClauses[] = "(
+                a.action LIKE :search1 
+                OR u.name LIKE :search2 
+                OR COALESCE(t.college_id, s.college_id, 'ADM001') LIKE :search3 
+                OR a.ip_address LIKE :search4
+            )";
+            $params[':search1'] = '%' . $searchQuery . '%';
+            $params[':search2'] = '%' . $searchQuery . '%';
+            $params[':search3'] = '%' . $searchQuery . '%';
+            $params[':search4'] = '%' . $searchQuery . '%';
+        }
+
+        if ($typeFilter !== 'all') {
+            switch ($typeFilter) {
+                case 'recharge':
+                    $whereClauses[] = "(a.action LIKE '%recharge%' OR a.action LIKE '%credited%' OR (a.action LIKE '%adjusted%' AND a.action NOT LIKE '%-%'))";
+                    break;
+                case 'order':
+                    $whereClauses[] = "(a.action LIKE '%Placed order%')";
+                    break;
+                case 'refund':
+                    $whereClauses[] = "(a.action LIKE '%Refund%' OR a.action LIKE '%refund%')";
+                    break;
+                case 'adjustment':
+                    $whereClauses[] = "(a.action LIKE '%adjusted%')";
+                    break;
+                case 'cancellation':
+                    $whereClauses[] = "(a.action LIKE '%Cancelled%' OR a.action LIKE '%cancelled%')";
+                    break;
+            }
+        }
+
+        if ($dateRange === 'today') {
+            $whereClauses[] = "DATE(a.created_at) = CURDATE()";
+        } elseif ($dateRange === 'yesterday') {
+            $whereClauses[] = "DATE(a.created_at) = DATE_SUB(CURDATE(), INTERVAL 1 DAY)";
+        } elseif ($dateRange === '7days') {
+            $whereClauses[] = "a.created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)";
+        } elseif ($dateRange === '30days') {
+            $whereClauses[] = "a.created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)";
+        } elseif ($dateRange === 'custom') {
+            if (!empty($dateFrom)) {
+                $whereClauses[] = "DATE(a.created_at) >= :date_from";
+                $params[':date_from'] = $dateFrom;
+            }
+            if (!empty($dateTo)) {
+                $whereClauses[] = "DATE(a.created_at) <= :date_to";
+                $params[':date_to'] = $dateTo;
+            }
+        }
+
+        $whereSql = implode(' AND ', $whereClauses);
+
+        $stmt = $pdo->prepare("
+            SELECT a.id, a.created_at, a.action, a.ip_address,
+                   u.name AS user_name, u.role AS user_role,
+                   COALESCE(t.college_id, s.college_id, 'ADM001') AS college_id
+            FROM audit_logs a
+            LEFT JOIN users u ON a.user_id = u.user_id
+            LEFT JOIN teachers t ON u.user_id = t.user_id AND u.role = 'TEACHER'
+            LEFT JOIN students s ON u.user_id = s.user_id AND u.role = 'STUDENT'
+            WHERE $whereSql
+            ORDER BY a.created_at DESC
+            LIMIT 1000
+        ");
+        $stmt->execute($params);
+        $reportData = $stmt->fetchAll();
+    }
 } catch (PDOException $e) {
     die("Database error while compiling report data: " . $e->getMessage());
 }
@@ -117,6 +214,19 @@ if ($exportType === 'csv') {
         foreach ($reportData as $row) {
             fputcsv($output, [$row['role'], $row['total_orders'], number_format($row['total_spend'], 2, '.', ''), number_format($row['avg_ticket'], 2, '.', '')]);
         }
+    } elseif ($reportType === 'transactions') {
+        fputcsv($output, ['Transaction ID', 'Date & Time', 'User / Account', 'College ID', 'Role', 'Action & Details', 'IP Address']);
+        foreach ($reportData as $row) {
+            fputcsv($output, [
+                $row['id'],
+                date('Y-m-d H:i:s', strtotime($row['created_at'])),
+                $row['user_name'] ?: 'System',
+                $row['college_id'] ?: 'N/A',
+                ucfirst($row['user_role'] ?? 'N/A'),
+                $row['action'],
+                $row['ip_address'] ?? '127.0.0.1'
+            ]);
+        }
     }
     
     fclose($output);
@@ -134,13 +244,13 @@ if ($exportType === 'pdf') {
         <meta charset="UTF-8">
         <title>Report - ' . $reportType . '</title>
         <style>
-            body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 13px; color: #333; line-height: 1.4; }
-            .report-header { text-align: center; border-bottom: 2px solid #4f46e5; padding-bottom: 15px; margin-bottom: 20px; }
-            .report-title { font-size: 20px; font-weight: bold; color: #4f46e5; }
+            body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 12px; color: #333; line-height: 1.4; }
+            .report-header { text-align: center; border-bottom: 2px solid #FF6B35; padding-bottom: 15px; margin-bottom: 20px; }
+            .report-title { font-size: 18px; font-weight: bold; color: #FF6B35; }
             .report-meta { font-size: 11px; color: #6b7280; margin-top: 5px; }
             .report-table { width: 100%; border-collapse: collapse; margin-top: 15px; }
-            .report-table th { background-color: #f3f4f6; color: #374151; font-weight: bold; padding: 8px; border: 1px solid #e5e7eb; text-align: left; }
-            .report-table td { padding: 8px; border: 1px solid #e5e7eb; }
+            .report-table th { background-color: #f3f4f6; color: #374151; font-weight: bold; padding: 7px; border: 1px solid #e5e7eb; text-align: left; font-size: 11px; }
+            .report-table td { padding: 7px; border: 1px solid #e5e7eb; font-size: 11px; }
             .report-table tr:nth-child(even) { background-color: #f9fafb; }
             .text-right { text-align: right; }
             .footer { text-align: center; font-size: 10px; color: #9ca3af; margin-top: 40px; border-top: 1px solid #e5e7eb; padding-top: 15px; }
@@ -188,6 +298,15 @@ if ($exportType === 'pdf') {
                     <th>Total Customer Spending</th>
                     <th class="text-right">Average Order size</th>
                 </tr>';
+            } elseif ($reportType === 'transactions') {
+                $html .= '
+                <tr>
+                    <th style="width: 15%;">Date & Time</th>
+                    <th style="width: 18%;">User Account</th>
+                    <th style="width: 12%;">College ID</th>
+                    <th style="width: 43%;">Action & Audit Details</th>
+                    <th style="width: 12%;">IP Address</th>
+                </tr>';
             }
 
             $html .= '
@@ -227,6 +346,15 @@ if ($exportType === 'pdf') {
                         <td>' . $row['total_orders'] . '</td>
                         <td>₹' . number_format($row['total_spend'], 2) . '</td>
                         <td class="text-right">₹' . number_format($row['avg_ticket'], 2) . '</td>
+                    </tr>';
+                } elseif ($reportType === 'transactions') {
+                    $html .= '
+                    <tr>
+                        <td>' . date('M d, Y h:i A', strtotime($row['created_at'])) . '</td>
+                        <td><strong>' . htmlspecialchars($row['user_name'] ?: 'System') . '</strong> (' . htmlspecialchars(ucfirst($row['user_role'] ?? 'User')) . ')</td>
+                        <td><code>' . htmlspecialchars($row['college_id'] ?: 'N/A') . '</code></td>
+                        <td>' . htmlspecialchars($row['action']) . '</td>
+                        <td><small>' . htmlspecialchars($row['ip_address'] ?? '127.0.0.1') . '</small></td>
                     </tr>';
                 }
             }

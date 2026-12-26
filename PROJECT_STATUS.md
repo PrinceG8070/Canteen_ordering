@@ -1020,3 +1020,86 @@ Caution for next AI:
 • **RESULT**:
   PASS / FULLY FIXED.
 
+
+### TASK #15 — 2026-09-10 — Admin Wallet and Transaction Logs Master UI/UX Improvement
+• **FEATURE**:
+  Admin Wallet and Transaction Logs Master UI/UX Improvement (`admin/transactions.php`).
+
+• **IMPROVEMENTS**:
+  1. **Real-Time Financial Summary KPI Cards**:
+     - *Total Wallet Balance*: Dynamically computed sum across all active student & teacher profile ledgers (`students` + `teachers`).
+     - *Today's Credits*: Sum of positive admin additions and top-ups executed on the current date.
+     - *Today's Debits*: Sum of completed wallet order checkouts and negative admin deductions on the current date.
+     - *Total Transactions*: Complete count of immutable audit trail entries in `audit_logs`.
+  2. **Manual & Bulk Wallet Adjustment Upgrade**:
+     - *Bulk Target Groups*: Option to select **`🎓 All Active Students`** or **`👨‍🏫 All Active Faculty/Teachers`** in addition to individual user accounts.
+     - *Live Group Calculation*: Real-time calculation of Per-Person Adjustment, Enrolled Count, and Total Group Disbursement with negative balance guards.
+     - Interactive segmented toggle switch: `[+ Add Money]` (Credit / Green active style) vs `[− Deduct Money]` (Debit / Red active style).
+     - Target user selector with role tags, college IDs, and live current balance.
+     - Live preview calculation box rendering *Current Balance*, *Adjustment*, and *Projected Balance*.
+     - Confirmation Modal (`#confirmAdjustmentModal`) displaying user/group details, previous balance, new balance, and reason note before execution.
+     - Anti-double submission locking preventing duplicate financial entries.
+     - Atomic PDO database transaction (`FOR UPDATE` row locking), CSRF validation, and targeted system notifications dispatched to every affected user.
+  3. **Export Tools (CSV & PDF)**:
+     - **Export CSV**: Instant generation of structured transaction audit reports with current search and date filters applied.
+     - **Export PDF**: Branded printable PDF export powered by DomPDF with summary header and transaction log ledger.
+  4. **Enhanced Transaction Audit Table & Badges**:
+     - Distinct color-coded badges: `RECHARGE` (Green), `ORDER` (Danger/Red), `REFUND` (Purple), `ADJUSTMENT` (Primary/Blue), `CANCELLATION` (Warning/Amber).
+     - Prominent amount formatting (`+₹X.XX` in bold credit green, `−₹X.XX` in bold debit red).
+     - Detailed operator identity extraction (Admin College ID / System) and client IP logging.
+  5. **Search, Filtering & Pagination**:
+     - Integrated search bar matching keyword, student/teacher name, college ID, or action string with vertically centered icon.
+     - Transaction Type dropdown filter (`all`, `recharge`, `order`, `refund`, `adjustment`, `cancellation`).
+     - Date Range preset filter (`all`, `today`, `yesterday`, `7days`, `30days`, `custom`).
+     - Balanced grid layout (`4:3:3:2` column distribution) ensuring both Filter and Reset buttons remain 100% contained within the card boundaries without overflow.
+     - Prepared SQL pagination (`LIMIT 15 OFFSET X`) preserving all active search and filter query parameters.
+  5. **Transaction Details Modal**:
+     - `#txDetailModal` revealing full audit metadata, parsed amount, operator, timestamp, and raw audit log note.
+  6. **Mobile Transformation**:
+     - Desktop table view smoothly hidden on mobile viewports (<992px), replaced with structured cards with zero horizontal overflow.
+
+• **FILES CHANGED**:
+  • [`admin/transactions.php`](file:///c:/Users/Mr.Gupta/OneDrive/Apps/Desktop/Canteen_ordering/admin/transactions.php)
+  • [`assets/css/style.css`](file:///c:/Users/Mr.Gupta/OneDrive/Apps/Desktop/Canteen_ordering/assets/css/style.css)
+  • [`PROJECT_STATUS.md`](file:///c:/Users/Mr.Gupta/OneDrive/Apps/Desktop/Canteen_ordering/PROJECT_STATUS.md)
+
+• **DATABASE CHANGES**:
+  None (All queries utilize existing `users`, `students`, `teachers`, `audit_logs`, `orders`, and `notifications` tables).
+
+• **API CHANGES**:
+  None (Integrated securely inside existing `admin/transactions.php` controller).
+
+• **TESTING**:
+  • Automated PHP syntax validation: PASS (`admin/transactions.php`).
+  • Automated render suite: Default view, search queries, type filtering, date filtering all PASS.
+  • Automated ledger transaction & revert verification: PASS (atomic balance updates, audit logs, rollback).
+  • Browser subagent end-to-end verification:
+    - Logged in as Admin (`admin@college.edu`).
+    - Verified 4 Financial Summary KPI Cards with real computed data.
+    - Verified dynamic user dropdown, Add/Deduct switcher, and Live Calculation preview.
+    - Verified Confirmation Modal flow and executed adjustment with instant balance & log updates.
+    - Verified Search & Filter toolbar narrowing results.
+    - Verified Transaction Details Modal.
+
+• **RESPONSIVE TESTING**:
+  • 320px: PASS (Mobile cards transform cleanly, 0 horizontal scroll)
+  • 375px: PASS
+  • 390px: PASS
+  • 430px: PASS
+  • 768px: PASS
+  • 1024px: PASS
+  • 1440px: PASS
+
+• **BULK FILE UPLOAD & BATCH DISBURSEMENT (CSV / PDF / DOC / DOCX / TXT)**:
+  - Added segmented mode toggle between **Manual / Group** and **📁 File Import (CSV/PDF/DOC)**.
+  - Interactive drag-and-drop dropzone supporting `.csv`, `.pdf`, `.doc`, `.docx`, and `.txt` files up to 5MB.
+  - Added 1-click **Download Sample CSV Template** (`transactions.php?download_template=csv`).
+  - Implemented multi-format backend parser that resolves student IDs, emails, custom amounts, actions (add/deduct), and reference notes.
+  - Interactive **Bulk Batch Review Modal** (`#bulkBatchModal`) displaying aggregate KPIs (Total Rows, Valid Recipients, Invalid/Skipped, Total Disbursement Sum), live searchable preview table, and individual account status badges (`Valid & Ready`, `User Not Found`, `Insufficient Balance`, `Invalid Amount`).
+  - Atomic batch execution with row locking, balance updates, student notifications, and audit logging.
+
+• **RESULT**:
+  PASS / FULLY WORKING.
+
+
+

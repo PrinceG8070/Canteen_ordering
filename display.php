@@ -178,21 +178,24 @@ try {
     <!-- Header bar -->
     <div class="header-bar d-flex justify-content-between align-items-center">
         <div class="d-flex align-items-center gap-3">
-            <i class="bi bi-cup-hot text-primary" style="font-size: 2.5rem;"></i>
+            <img src="assets/images/logo.png" alt="YummyGo Logo" style="width: 54px; height: 54px; object-fit: contain; border-radius: 50%; box-shadow: 0 4px 16px rgba(255,107,53,0.4); border: 2px solid rgba(255,107,53,0.6);">
             <div>
-                <h2 class="mb-0 fw-bold">Live Counter Display</h2>
-                <span class="text-secondary">Please check your token number here</span>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge" style="background: linear-gradient(135deg, #FF6B35, #E65A28); color: #fff; font-size: 11px; font-weight: 700; letter-spacing: 0.5px; padding: 3px 8px; border-radius: 6px;">YUMMYGO</span>
+                    <h2 class="mb-0 fw-bold" style="letter-spacing: -0.5px;">Live Counter Display</h2>
+                </div>
+                <span class="text-secondary" style="font-size: 14px;">Please check your token number & pickup status here</span>
             </div>
         </div>
         
         <div class="d-flex gap-4 text-center">
-            <div class="border-end pe-4">
-                <span class="text-secondary small uppercase d-block">System Time</span>
-                <h3 class="mb-0 fw-bold" id="clock-display">00:00:00</h3>
+            <div class="border-end pe-4" style="border-color: rgba(255,255,255,0.1) !important;">
+                <span class="text-secondary small uppercase d-block" style="font-size: 11px; letter-spacing: 0.5px;">System Time</span>
+                <h3 class="mb-0 fw-bold" id="clock-display" style="color: #FAF9F6; font-family: monospace;">00:00:00</h3>
             </div>
             <div>
-                <span class="text-secondary small uppercase d-block">Est. Waiting Time</span>
-                <h3 class="mb-0 fw-bold text-warning" id="avg-wait-display">-- Min</h3>
+                <span class="text-secondary small uppercase d-block" style="font-size: 11px; letter-spacing: 0.5px;">Est. Waiting Time</span>
+                <h3 class="mb-0 fw-bold" id="avg-wait-display" style="color: #FFC107;">-- Min</h3>
             </div>
         </div>
     </div>

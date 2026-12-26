@@ -15,7 +15,7 @@ try {
         SELECT token_number 
         FROM orders 
         WHERE status = 'ready' 
-        ORDER BY pickup_time ASC, queue_priority ASC
+        ORDER BY queue_priority ASC, pickup_time ASC, created_at ASC
         LIMIT 6
     ");
     $stmtReady->execute();
@@ -26,7 +26,7 @@ try {
         SELECT token_number 
         FROM orders 
         WHERE status IN ('accepted', 'preparing') 
-        ORDER BY pickup_time ASC, queue_priority ASC, created_at ASC
+        ORDER BY queue_priority ASC, pickup_time ASC, created_at ASC
         LIMIT 10
     ");
     $stmtNext->execute();

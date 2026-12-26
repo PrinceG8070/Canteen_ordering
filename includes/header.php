@@ -36,8 +36,8 @@ $pageTitle = isset($pageTitle) ? $pageTitle . " - College Canteen" : "College Ca
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <!-- Core Custom Styles -->
-    <link rel="stylesheet" href="<?php echo BASE_URL; ?>assets/css/style.css?v=4.4">
-    <link rel="stylesheet" href="<?php echo BASE_URL; ?>assets/css/dark-mode.css?v=4.4">
+    <link rel="stylesheet" href="<?php echo BASE_URL; ?>assets/css/style.css?v=4.6">
+    <link rel="stylesheet" href="<?php echo BASE_URL; ?>assets/css/dark-mode.css?v=4.6">
     <!-- Bootstrap 5 Bundle JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
     <!-- Core Helper JS -->
